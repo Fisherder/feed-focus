@@ -27,9 +27,12 @@
   let failSafeTimer = null;
   let placeholderObserver = null;
   let bannerPendingObserver = null;
+  let bannerAutoDismissTimer = null;
+  let bannerDismissedForVisit = false;
 
   function extractSiteState(settings) {
     return {
+      version: 2,
       globalEnabled: Boolean(settings.globalEnabled),
       showCleanHint: Boolean(settings.showCleanHint),
       slashSearchShortcut: Boolean(settings.slashSearchShortcut),
@@ -42,7 +45,9 @@
       const raw = localStorage.getItem(Config.CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || !parsed.site) return null;
+      if (!parsed || typeof parsed !== "object" || parsed.version !== 2 || !parsed.site) {
+        return null;
+      }
       return parsed;
     } catch {
       return null;
@@ -176,29 +181,49 @@
     }
   }
 
+  function clearBannerTimer() {
+    if (bannerAutoDismissTimer) {
+      clearTimeout(bannerAutoDismissTimer);
+      bannerAutoDismissTimer = null;
+    }
+  }
+
+  function removeFocusBanner() {
+    clearBannerTimer();
+    const existing = document.getElementById("ff-clean-home-banner");
+    if (existing) existing.remove();
+  }
+
   function ensureFocusBanner() {
-    if (!document.body || !currentSiteState) return;
+    if (!currentSiteState) return;
     const isActive = Boolean(currentSiteState.globalEnabled && currentSiteState.site?.enabled);
     const hideHome = Boolean(currentSiteState.site?.modules?.home_feed);
     const isHome = root.dataset.ffPage === "home";
 
+    if (!currentSiteState.showCleanHint || !isHome) {
+      bannerDismissedForVisit = false;
+    }
+
     if (!isActive || !currentSiteState.showCleanHint || !hideHome || !isHome) {
+      removeFocusBanner();
       return;
     }
 
+    if (!document.body || bannerDismissedForVisit) return;
     if (document.getElementById("ff-clean-home-banner")) return;
 
     const banner = document.createElement("div");
     banner.id = "ff-clean-home-banner";
     banner.setAttribute("role", "status");
     banner.setAttribute("aria-live", "polite");
+    banner.title = "点击立即隐藏";
 
     const dot = document.createElement("span");
     dot.className = "ff-banner-dot";
 
     const text = document.createElement("span");
     text.className = "ff-banner-text";
-    text.textContent = `FeedFocus 专注模式 · 已屏蔽 ${siteMeta.shortName} 首页信息流（按 `;
+    text.textContent = `FeedFocus · 已屏蔽 ${siteMeta.shortName} 首页信息流（按 `;
 
     const kbd = document.createElement("kbd");
     kbd.className = "ff-banner-kbd";
@@ -207,8 +232,18 @@
     const tail = document.createTextNode(" 搜索）");
     text.append(kbd, tail);
 
+    const dismiss = () => {
+      clearBannerTimer();
+      bannerDismissedForVisit = true;
+      banner.setAttribute("data-ff-dismissed", "true");
+    };
+
+    banner.addEventListener("click", dismiss);
     banner.append(dot, text);
     document.body.appendChild(banner);
+
+    clearBannerTimer();
+    bannerAutoDismissTimer = setTimeout(dismiss, 2200);
   }
 
   function scheduleBannerWhenBodyReady() {

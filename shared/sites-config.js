@@ -278,9 +278,9 @@
       sites[siteId] = createDefaultSiteConfig(siteId);
     }
     return {
-      version: 1,
+      version: 2,
       globalEnabled: true,
-      showCleanHint: true,
+      showCleanHint: false,
       slashSearchShortcut: true,
       theme: "auto",
       sites,
@@ -293,16 +293,21 @@
       return defaults;
     }
 
+    const storedVersion = typeof stored.version === "number" ? stored.version : 1;
+    const migratedShowCleanHint =
+      storedVersion < 2
+        ? false
+        : typeof stored.showCleanHint === "boolean"
+          ? stored.showCleanHint
+          : defaults.showCleanHint;
+
     const merged = {
-      version: 1,
+      version: 2,
       globalEnabled:
         typeof stored.globalEnabled === "boolean"
           ? stored.globalEnabled
           : defaults.globalEnabled,
-      showCleanHint:
-        typeof stored.showCleanHint === "boolean"
-          ? stored.showCleanHint
-          : defaults.showCleanHint,
+      showCleanHint: migratedShowCleanHint,
       slashSearchShortcut:
         typeof stored.slashSearchShortcut === "boolean"
           ? stored.slashSearchShortcut

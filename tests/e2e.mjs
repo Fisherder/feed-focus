@@ -83,6 +83,7 @@ const MOCK_PAGES = {
 <html lang="zh-CN"><head><title>知乎</title></head>
 <body>
   <header class="AppHeader">
+    <nav class="AppHeader-nav"><a href="https://www.zhihu.com/hot" id="zhihu-nav-hot">热榜Nav</a></nav>
     <div class="SearchBar-input"><input type="text" placeholder="知乎热搜词" /></div>
     <div class="AppHeader-Tabs"><a href="/hot">热榜</a><a href="/zvideo">视频</a></div>
   </header>
@@ -252,7 +253,9 @@ async function runMockSuite() {
       await new Promise((r) => setTimeout(r, 100));
     }
     assert.ok(initialSettings, "background.js should initialize ff_settings in chrome.storage.local");
+    assert.equal(initialSettings.version, 2);
     assert.equal(initialSettings.globalEnabled, true);
+    assert.equal(initialSettings.showCleanHint, false);
     assert.deepEqual(Object.keys(initialSettings.sites).sort(), [
       "bilibili",
       "twitter",
@@ -261,12 +264,32 @@ async function runMockSuite() {
       "zhihu",
     ]);
 
-    // 2. Test Popup UI interactions
+    // 2. Test Popup UI interactions & v1 -> v2 migration
     const popupPage = await context.newPage();
     popupPage.on("pageerror", (err) => pageErrors.push(`popup: ${err.message}`));
     await popupPage.goto(`chrome-extension://${extensionId}/popup/popup.html`, {
       waitUntil: "domcontentloaded",
     });
+
+    const migrated = await popupPage.evaluate(() =>
+      globalThis.FeedFocusConfig.mergeWithDefaults({
+        version: 1,
+        globalEnabled: true,
+        showCleanHint: true,
+        slashSearchShortcut: true,
+        theme: "dark",
+        sites: {
+          bilibili: {
+            enabled: true,
+            modules: { comments: true },
+          },
+        },
+      })
+    );
+    assert.equal(migrated.version, 2);
+    assert.equal(migrated.showCleanHint, false, "v1 -> v2 migration must disable showCleanHint");
+    assert.equal(migrated.theme, "dark");
+    assert.equal(migrated.sites.bilibili.modules.comments, true);
 
     const tabCount = await popupPage.locator("#site-tabs .site-tab").count();
     assert.equal(tabCount, 5, "Expected 5 site tabs in popup");
@@ -318,13 +341,34 @@ async function runMockSuite() {
     assert.equal(await getDisplay(biliHome, ".bili-feed4-layout"), "none");
     assert.equal(await getDisplay(biliHome, "#slide_ad"), "none");
     assert.equal(await getDisplay(biliHome, ".trending"), "none");
-    assert.equal(await getDisplay(biliHome, "#ff-clean-home-banner"), "flex");
+    assert.equal(await biliHome.locator("#ff-clean-home-banner").count(), 0, "Banner should be off by default");
     assert.equal(await getVisibility(biliHome, ".left-entry > li:nth-child(2)"), "hidden");
     assert.equal(await getVisibility(biliHome, ".left-entry > li:first-child"), "visible");
     assert.equal(
       await biliHome.locator(".nav-search-input").getAttribute("placeholder"),
       ""
     );
+
+    // Enable optional clean hint toast via popup -> verifies bottom-right position + 2.2s auto-dismiss
+    await popupPage.locator("#pref-show-hint").check({ force: true });
+    await biliHome.waitForSelector("#ff-clean-home-banner", { state: "visible" });
+    const toastStyle = await biliHome.locator("#ff-clean-home-banner").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { display: s.display, right: s.right, bottom: s.bottom };
+    });
+    assert.equal(toastStyle.display, "flex");
+    assert.equal(toastStyle.right, "20px");
+    assert.equal(toastStyle.bottom, "20px");
+    await biliHome.waitForFunction(
+      () => {
+        const el = document.getElementById("ff-clean-home-banner");
+        return el && el.getAttribute("data-ff-dismissed") === "true" && getComputedStyle(el).display === "none";
+      },
+      null,
+      { timeout: 5000 }
+    );
+    await popupPage.locator("#pref-show-hint").uncheck({ force: true });
+    await biliHome.waitForFunction(() => !document.getElementById("ff-clean-home-banner"));
 
     // '/' shortcut focuses search box on Bilibili
     await biliHome.locator("body").click();
@@ -389,6 +433,7 @@ async function runMockSuite() {
     assert.equal(await getDisplay(zhihuHome, ".Topstory-content"), "none");
     assert.equal(await getDisplay(zhihuHome, ".GlobalSideBar"), "none");
     assert.equal(await getDisplay(zhihuHome, ".HotList"), "none");
+    assert.equal(await getDisplay(zhihuHome, "#zhihu-nav-hot"), "none");
     assert.equal(
       await zhihuHome.locator(".SearchBar-input input").getAttribute("placeholder"),
       ""
@@ -558,6 +603,7 @@ async function runLiveSmoke() {
     assert.equal(biliInfo.site, "bilibili");
     assert.equal(biliInfo.active, "true");
     assert.equal(biliInfo.hideHome, "true");
+    assert.equal(biliInfo.bannerVisible, false);
     if (biliInfo.feedMatched) {
       assert.equal(biliInfo.feedDisplay, "none");
     }
