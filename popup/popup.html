@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FeedFocus 专注流</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="header">
+        <div class="brand">
+          <img class="brand-icon" src="../icons/icon-32.png" alt="FeedFocus" />
+          <div class="brand-meta">
+            <div class="brand-title-row">
+              <h1 class="brand-title">FeedFocus</h1>
+              <span id="status-badge" class="status-badge is-active">保护中</span>
+            </div>
+            <p class="brand-subtitle">专注流 · 跨平台信息流净化</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button
+            id="theme-btn"
+            class="icon-btn"
+            type="button"
+            title="切换主题（自动 / 浅色 / 深色）"
+            aria-label="切换主题"
+          >
+            <span id="theme-label">自动</span>
+          </button>
+          <label class="switch master-switch" title="全局总开关">
+            <input id="global-toggle" type="checkbox" aria-label="全局总开关" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </header>
+
+      <main class="main-area">
+        <nav id="site-tabs" class="site-tabs" role="tablist" aria-label="支持站点"></nav>
+
+        <section class="site-card" aria-label="当前站点设置">
+          <div class="site-card-header">
+            <div class="site-title-group">
+              <div class="site-title-line">
+                <span id="site-accent-dot" class="site-accent-dot"></span>
+                <h2 id="site-name" class="site-name">Bilibili</h2>
+                <span id="site-domains" class="site-domains">bilibili.com</span>
+              </div>
+              <p id="site-summary" class="site-summary">已开启 5 / 6 个屏蔽模块</p>
+            </div>
+
+            <div class="site-switch-wrap">
+              <span class="site-switch-label">本站点</span>
+              <label class="switch" title="开启或关闭当前站点屏蔽">
+                <input id="site-toggle" type="checkbox" aria-label="本站点开关" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <span id="site-paused-note" class="site-paused-note" hidden>当前站点已暂停屏蔽</span>
+            <div class="toolbar-actions">
+              <button id="btn-select-all" class="chip-btn" type="button">全选</button>
+              <button id="btn-select-none" class="chip-btn" type="button">全不选</button>
+              <button id="btn-reset-site" class="chip-btn" type="button">恢复默认</button>
+            </div>
+          </div>
+
+          <div id="module-list" class="module-list" role="list"></div>
+        </section>
+
+        <div id="paused-overlay" class="paused-overlay" hidden>
+          <div class="paused-card">
+            <img class="paused-icon" src="../icons/icon-off-48.png" alt="已暂停" />
+            <p class="paused-title">全局屏蔽已暂停</p>
+            <p class="paused-desc">所有站点当前均已恢复原始显示，不会隐藏任何模块。</p>
+            <button id="resume-global-btn" class="primary-btn" type="button">立即恢复专注</button>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <label class="footer-toggle">
+          <input id="pref-show-hint" type="checkbox" />
+          <span>首页空白显示专注提示</span>
+        </label>
+        <label class="footer-toggle">
+          <input id="pref-slash-search" type="checkbox" />
+          <span>按 <kbd>/</kbd> 键快速聚焦搜索框</span>
+        </label>
+      </footer>
+    </div>
+
+    <script src="../shared/sites-config.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
