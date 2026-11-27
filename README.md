@@ -50,17 +50,27 @@
 
 ---
 
-## 三、Microsoft Edge 安装方法（无需构建步骤）
+## 三、下载 Release 与本地安装（Microsoft Edge）
 
-1. 克隆或下载本仓库到本地目录（例如 `feed-focus`）。
-2. 打开 Microsoft Edge，地址栏输入并访问：`edge://extensions/`。
-3. 打开左下角（或右上角）的 **「开发人员模式」** 开关。
-4. 点击 **「加载解压缩的扩展」**，选择本仓库根目录（包含 `manifest.json` 的目录）。
-5. 点击浏览器右上角扩展栏中的 **FeedFocus 专注流** 图标即可按站点、按模块自由开关。
+### 方式 A：下载 Release 并一键部署（推荐）
+1. 前往 GitHub [Releases](https://github.com/Fisherder/feed-focus/releases) 下载 `feed-focus-v1.0.0.zip`（或克隆仓库后在本地执行 `./scripts/install-local.sh`）。
+2. 将压缩包解压到固定目录（例如 `~/Applications/FeedFocus`，`install-local.sh` 会自动解压到该位置并打开 Edge 扩展页面）。
+3. 打开 Microsoft Edge 访问 `edge://extensions/`，开启 **「开发人员模式」**。
+4. 将解压后的目录拖入 `edge://extensions/` 页面，或点击 **「加载解压缩的扩展」** 选择该目录即可启用。
 
-打包发布压缩包（可选）：
+### 方式 B：直接从源码目录加载
+1. 克隆本仓库到本地。
+2. 在 Edge 中打开 `edge://extensions/` 并开启 **「开发人员模式」**。
+3. 点击 **「加载解压缩的扩展」**，选择仓库根目录（包含 `manifest.json`）。
+
+打包 Release 产物（`.zip` + `.crx` + `SHA256SUMS.txt`）：
 ```bash
 ./scripts/pack.sh
+```
+
+一键安装到 `~/Applications/FeedFocus` 并唤起 Edge 扩展页（macOS）：
+```bash
+./scripts/install-local.sh
 ```
 
 ---
@@ -83,7 +93,8 @@ feed-focus/
 ├── icons/                    # active 与 off 状态 PNG 图标（16/32/48/128）
 ├── scripts/
 │   ├── generate-icons.py     # 纯标准库 PNG 图标生成器
-│   └── pack.sh               # 打包 zip 分发包脚本
+│   ├── pack.sh               # 打包 .zip、.crx 与 SHA256SUMS.txt 脚本
+│   └── install-local.sh      # macOS 一键部署到 ~/Applications/FeedFocus
 └── tests/
     └── e2e.mjs               # Playwright 真实浏览器端到端与实网冒烟测试
 ```
