@@ -2,8 +2,9 @@
   "use strict";
 
   const STORAGE_KEY = "ff_settings";
-  const CACHE_KEY = "__ff_site_cache_v3__";
-  const SCHEMA_VERSION = 4;
+  const CACHE_KEY = "__ff_site_cache_v5__";
+  const LEGACY_CACHE_KEYS = ["__ff_site_cache_v4__", "__ff_site_cache_v3__"];
+  const SCHEMA_VERSION = 5;
 
   const SITE_ORDER = ["bilibili", "youtube", "zhihu", "xiaohongshu", "twitter"];
 
@@ -25,8 +26,11 @@
         "#nav-searchform input",
       ],
       cardSelectors: {
-        item: ".bili-feed-card, .bili-video-card",
-        title: ".bili-video-card__info--tit, h3[title], a[title]",
+        item: "div.bili-feed-card, div.bili-video-card, div.video-page-card-small, li.bili-rank-list-video__item, div.video-card, li.rank-item, div.video-card-reco, div.video-card-common, div.rank-wrap",
+        title: ".bili-video-card__info--tit, .video-name, .title, [title]:not(span)",
+        author: ".bili-video-card__info--author, .up-name__text, .up-name, a[href*='space.bilibili.com'] span",
+        duration: ".bili-video-card__stats__duration, span.duration, .length",
+        metric: ".bili-video-card__stats--item span, .play-text, .view-num",
       },
       groups: [
         { key: "core", title: "内容与推荐", collapsible: false },
@@ -131,8 +135,11 @@
         "input[name='search_query']",
       ],
       cardSelectors: {
-        item: "ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer",
-        title: "#video-title, a#video-title-link, span#video-title",
+        item: "ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-grid-video-renderer, ytm-video-with-context-renderer",
+        title: "#video-title, a#video-title-link, span#video-title, h3 a",
+        author: "ytd-channel-name #text, .ytd-channel-name a, a[href^='/@'], .yt-core-attributed-string__link",
+        duration: "ytd-thumbnail-overlay-time-status-renderer #text, badge-shape .yt-badge-shape__text, .ytm-thumbnail-overlay-time-status-renderer",
+        metric: "#metadata-line span:first-of-type",
       },
       groups: [
         { key: "core", title: "信息流与播放", collapsible: false },
@@ -225,6 +232,7 @@
       cardSelectors: {
         item: ".Card.TopstoryItem, .SearchResult-Card, .List-item",
         title: ".ContentItem-title, h2.ContentItem-title a",
+        author: ".AuthorInfo-name, .UserLink-link, meta[itemprop='name']",
       },
       groups: [
         { key: "core", title: "信息流与干扰", collapsible: false },
@@ -315,6 +323,8 @@
       cardSelectors: {
         item: "section.note-item, section.live-item",
         title: ".title span, a.title, .footer .title, .live-title",
+        author: ".author-wrapper .name, .author .name, .name",
+        metric: ".like-wrapper .count, .count",
       },
       groups: [
         { key: "core", title: "信息流与搜索", collapsible: false },
@@ -442,6 +452,7 @@
       cardSelectors: {
         item: "article[data-testid='tweet']",
         title: "[data-testid='tweetText']",
+        author: "[data-testid='User-Name']",
       },
       groups: [
         { key: "core", title: "时间线与信息流", collapsible: false },
@@ -580,6 +591,380 @@
     return compiled;
   }
 
+  function parseDoubleTagRuleLine(rawLine) {
+    const trimmed = typeof rawLine === "string" ? rawLine.trim() : "";
+    if (!trimmed || trimmed.startsWith("#")) return null;
+    const sepIdx = trimmed.indexOf("|");
+    if (sepIdx <= 0 || sepIdx >= trimmed.length - 1) {
+      return {
+        raw: trimmed,
+        valid: false,
+        error: "双重标签格式须为「标签A|标签B」",
+      };
+    }
+    const leftRaw = trimmed.slice(0, sepIdx).trim();
+    const rightRaw = trimmed.slice(sepIdx + 1).trim();
+    if (!leftRaw || !rightRaw) {
+      return {
+        raw: trimmed,
+        valid: false,
+        error: "竖线两侧标签均不能为空",
+      };
+    }
+    const leftParsed = parseKeywordRuleLine(leftRaw);
+    const rightParsed = parseKeywordRuleLine(rightRaw);
+    if (!leftParsed?.valid) {
+      return { raw: trimmed, valid: false, error: leftParsed?.error || "左侧规则无效" };
+    }
+    if (!rightParsed?.valid) {
+      return { raw: trimmed, valid: false, error: rightParsed?.error || "右侧规则无效" };
+    }
+    return {
+      raw: `${leftRaw}|${rightRaw}`,
+      left: leftParsed,
+      right: rightParsed,
+      valid: true,
+    };
+  }
+
+  function compileDoubleTagRules(rawList) {
+    const compiled = [];
+    for (const line of normalizeKeywordRules(rawList)) {
+      const parsed = parseDoubleTagRuleLine(line);
+      if (parsed && parsed.valid) {
+        try {
+          compiled.push({
+            raw: parsed.raw,
+            leftRegex: new RegExp(parsed.left.source, parsed.left.flags),
+            rightRegex: new RegExp(parsed.right.source, parsed.right.flags),
+          });
+        } catch {
+          // Ignore invalid regex
+        }
+      }
+    }
+    return compiled;
+  }
+
+  function clampNonNegativeNumber(val, fallback = 0, max = 1e9) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return fallback;
+    return Math.min(n, max);
+  }
+
+  function createDefaultFilterConfig() {
+    return {
+      enabled: true,
+      displayMode: "overlay", // "overlay" | "hide"
+      overlayOnlyShowType: false,
+      maskWordsInSettings: false,
+      skipUserLibraryPages: true,
+      filterTrendingItems: true,
+
+      // Cross-platform rules (DOM-native, 0 API latency)
+      titleRules: [],
+      authorRules: [],
+      whitelistAuthors: [],
+      minDurationSec: 0,
+      maxDurationSec: 0,
+      minViews: 0,
+
+      // Bilibili deep rules (strictly on-demand API with caching & rate-limit guard)
+      biliHideNonVideo: true,
+      biliBlockCharging: false,
+      biliBlockPortrait: false,
+      biliMaxFavCoinRatio: 0,
+      biliMinLikeRate: 0,
+      biliMinCoinRate: 0,
+      biliPartitionRules: [],
+      biliTagRules: [],
+      biliDoubleTagRules: [],
+      biliMinUpLevel: 0,
+      biliMinUpFans: 0,
+      biliUpSignRules: [],
+      biliBlockFilteredComments: false,
+      biliTopCommentRules: [],
+    };
+  }
+
+  function normalizeFilterConfig(rawFilter, legacyKeywordEnabled, legacyKeywordRules) {
+    const def = createDefaultFilterConfig();
+    const f = rawFilter && typeof rawFilter === "object" ? rawFilter : {};
+
+    const hasTitleRules = Array.isArray(f.titleRules) || typeof f.titleRules === "string";
+    const titleRules = normalizeKeywordRules(
+      hasTitleRules ? f.titleRules : legacyKeywordRules
+    );
+
+    const enabled =
+      typeof f.enabled === "boolean"
+        ? f.enabled
+        : typeof legacyKeywordEnabled === "boolean"
+          ? legacyKeywordEnabled
+          : def.enabled;
+
+    return {
+      enabled,
+      displayMode: f.displayMode === "hide" ? "hide" : "overlay",
+      overlayOnlyShowType:
+        typeof f.overlayOnlyShowType === "boolean"
+          ? f.overlayOnlyShowType
+          : def.overlayOnlyShowType,
+      maskWordsInSettings:
+        typeof f.maskWordsInSettings === "boolean"
+          ? f.maskWordsInSettings
+          : def.maskWordsInSettings,
+      skipUserLibraryPages:
+        typeof f.skipUserLibraryPages === "boolean"
+          ? f.skipUserLibraryPages
+          : def.skipUserLibraryPages,
+      filterTrendingItems:
+        typeof f.filterTrendingItems === "boolean"
+          ? f.filterTrendingItems
+          : def.filterTrendingItems,
+
+      titleRules,
+      authorRules: normalizeKeywordRules(f.authorRules),
+      whitelistAuthors: normalizeKeywordRules(f.whitelistAuthors),
+      minDurationSec: Math.round(clampNonNegativeNumber(f.minDurationSec, 0, 864000)),
+      maxDurationSec: Math.round(clampNonNegativeNumber(f.maxDurationSec, 0, 864000)),
+      minViews: Math.round(clampNonNegativeNumber(f.minViews, 0, 1e10)),
+
+      biliHideNonVideo:
+        typeof f.biliHideNonVideo === "boolean" ? f.biliHideNonVideo : def.biliHideNonVideo,
+      biliBlockCharging:
+        typeof f.biliBlockCharging === "boolean" ? f.biliBlockCharging : def.biliBlockCharging,
+      biliBlockPortrait:
+        typeof f.biliBlockPortrait === "boolean" ? f.biliBlockPortrait : def.biliBlockPortrait,
+      biliMaxFavCoinRatio: clampNonNegativeNumber(f.biliMaxFavCoinRatio, 0, 10000),
+      biliMinLikeRate: clampNonNegativeNumber(f.biliMinLikeRate, 0, 100),
+      biliMinCoinRate: clampNonNegativeNumber(f.biliMinCoinRate, 0, 100),
+      biliPartitionRules: normalizeKeywordRules(f.biliPartitionRules),
+      biliTagRules: normalizeKeywordRules(f.biliTagRules),
+      biliDoubleTagRules: normalizeKeywordRules(f.biliDoubleTagRules),
+      biliMinUpLevel: Math.round(clampNonNegativeNumber(f.biliMinUpLevel, 0, 6)),
+      biliMinUpFans: Math.round(clampNonNegativeNumber(f.biliMinUpFans, 0, 1e9)),
+      biliUpSignRules: normalizeKeywordRules(f.biliUpSignRules),
+      biliBlockFilteredComments:
+        typeof f.biliBlockFilteredComments === "boolean"
+          ? f.biliBlockFilteredComments
+          : def.biliBlockFilteredComments,
+      biliTopCommentRules: normalizeKeywordRules(f.biliTopCommentRules),
+    };
+  }
+
+  function convertTjXworkRuleItem(item, useRegular) {
+    const s = typeof item === "string" ? item.trim() : String(item ?? "").trim();
+    if (!s) return "";
+    if (/^\/.+\/[dgimsuvy]*$/.test(s)) return s;
+    if (useRegular) {
+      return `/${s}/`;
+    }
+    return `/^${escapeRegex(s)}$/`;
+  }
+
+  function convertExternalConfig(importedObj, baseSettings) {
+    if (!importedObj || typeof importedObj !== "object") return null;
+    const isTjXwork = [
+      "blockedTitle_Switch",
+      "blockedTitle_Array",
+      "blockedNameOrUid_Switch",
+      "blockedTag_Switch",
+      "blockedTitleArray",
+    ].some((k) => Object.prototype.hasOwnProperty.call(importedObj, k));
+
+    if (!isTjXwork) return null;
+
+    const base = mergeWithDefaults(baseSettings);
+    const f = { ...base.filter };
+    f.enabled = true;
+    f.displayMode = importedObj.hideVideoMode_Switch ? "hide" : "overlay";
+    f.overlayOnlyShowType = Boolean(importedObj.blockedOverlayOnlyDisplaysType_Switch);
+    f.maskWordsInSettings = Boolean(importedObj.hideBlockedWordsInMenu_Switch);
+
+    const mapArr = (arrKey, swKey, regKey, defaultReg = true) => {
+      if (importedObj[swKey] === false) return [];
+      const arr = Array.isArray(importedObj[arrKey]) ? importedObj[arrKey] : [];
+      const useReg = typeof importedObj[regKey] === "boolean" ? importedObj[regKey] : defaultReg;
+      return arr.map((x) => convertTjXworkRuleItem(x, useReg)).filter(Boolean);
+    };
+
+    const titles = [
+      ...mapArr("blockedTitle_Array", "blockedTitle_Switch", "blockedTitle_UseRegular", true),
+      ...mapArr("blockedTrendingItem_Array", "blockedTrendingItem_Switch", "blockedTrendingItem_UseRegular", true),
+    ];
+    f.titleRules = normalizeKeywordRules([...f.titleRules, ...titles]);
+    f.authorRules = normalizeKeywordRules([
+      ...f.authorRules,
+      ...mapArr("blockedNameOrUid_Array", "blockedNameOrUid_Switch", "blockedNameOrUid_UseRegular", false),
+    ]);
+    if (importedObj.whitelistNameOrUid_Switch !== false && Array.isArray(importedObj.whitelistNameOrUid_Array)) {
+      f.whitelistAuthors = normalizeKeywordRules([
+        ...f.whitelistAuthors,
+        ...importedObj.whitelistNameOrUid_Array.map((x) => convertTjXworkRuleItem(x, false)),
+      ]);
+    }
+
+    f.biliPartitionRules = normalizeKeywordRules([
+      ...f.biliPartitionRules,
+      ...mapArr("blockedVideoPartitions_Array", "blockedVideoPartitions_Switch", "blockedVideoPartitions_UseRegular", false),
+    ]);
+    f.biliTagRules = normalizeKeywordRules([
+      ...f.biliTagRules,
+      ...mapArr("blockedTag_Array", "blockedTag_Switch", "blockedTag_UseRegular", true),
+    ]);
+    if (importedObj.doubleBlockedTag_Switch !== false && Array.isArray(importedObj.doubleBlockedTag_Array)) {
+      const useReg = importedObj.doubleBlockedTag_UseRegular !== false;
+      const pairs = importedObj.doubleBlockedTag_Array
+        .map((pair) => {
+          const parts = String(pair).split("|").map((p) => p.trim());
+          if (parts.length !== 2 || !parts[0] || !parts[1]) return "";
+          return `${convertTjXworkRuleItem(parts[0], useReg)}|${convertTjXworkRuleItem(parts[1], useReg)}`;
+        })
+        .filter(Boolean);
+      f.biliDoubleTagRules = normalizeKeywordRules([...f.biliDoubleTagRules, ...pairs]);
+    }
+
+    if (importedObj.blockedShortDuration_Switch) {
+      f.minDurationSec = Math.round(clampNonNegativeNumber(importedObj.blockedShortDuration, 0));
+    }
+    if (importedObj.blockedBelowVideoViews_Switch) {
+      f.minViews = Math.round(clampNonNegativeNumber(importedObj.blockedBelowVideoViews, 0));
+    }
+    if (importedObj.blockedBelowLikesRate_Switch) {
+      f.biliMinLikeRate = clampNonNegativeNumber(importedObj.blockedBelowLikesRate, 0, 100);
+    }
+    if (importedObj.blockedBelowCoinRate_Switch) {
+      f.biliMinCoinRate = clampNonNegativeNumber(importedObj.blockedBelowCoinRate, 0, 100);
+    }
+    if (importedObj.blockedAboveFavoriteCoinRatio_Switch) {
+      f.biliMaxFavCoinRatio = clampNonNegativeNumber(importedObj.blockedAboveFavoriteCoinRatio, 10, 10000);
+    }
+    f.biliBlockPortrait = Boolean(importedObj.blockedPortraitVideo_Switch);
+    f.biliBlockCharging = Boolean(importedObj.blockedChargingExclusive_Switch);
+    f.biliBlockFilteredComments = Boolean(importedObj.blockedFilteredCommentsVideo_Switch);
+    f.biliTopCommentRules = normalizeKeywordRules([
+      ...f.biliTopCommentRules,
+      ...mapArr("blockedTopComment_Array", "blockedTopComment_Switch", "blockedTopComment_UseRegular", true),
+    ]);
+    if (importedObj.blockedBelowUpLevel_Switch) {
+      f.biliMinUpLevel = Math.round(clampNonNegativeNumber(importedObj.blockedBelowUpLevel, 0, 6));
+    }
+    if (importedObj.blockedBelowUpFans_Switch) {
+      f.biliMinUpFans = Math.round(clampNonNegativeNumber(importedObj.blockedBelowUpFans, 0));
+    }
+    f.biliUpSignRules = normalizeKeywordRules([
+      ...f.biliUpSignRules,
+      ...mapArr("blockedUpSigns_Array", "blockedUpSigns_Switch", "blockedUpSigns_UseRegular", true),
+    ]);
+    f.biliHideNonVideo = importedObj.hideNonVideoElements_Switch !== false;
+    f.filterTrendingItems = Boolean(
+      importedObj.blockedTrendingItemByTitleTag_Switch || importedObj.blockedTrendingItem_Switch
+    );
+
+    base.filter = f;
+    base.keywordBlockEnabled = f.enabled;
+    base.keywordRules = [...f.titleRules];
+    return mergeWithDefaults(base);
+  }
+
+  function parseDurationText(rawText) {
+    if (!rawText || typeof rawText !== "string") return null;
+    const cleaned = rawText.trim();
+    const match = /(\d{1,3}):(\d{2})(?::(\d{2}))?/.exec(cleaned);
+    if (!match) return null;
+    if (match[3] !== undefined) {
+      return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+    }
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
+  function parseMetricCountText(rawText) {
+    if (!rawText || typeof rawText !== "string") return null;
+    const text = rawText.replace(/,/g, "").trim();
+    if (!text) return null;
+    const match = /(\d+(?:\.\d+)?)\s*(亿|万|[kKmMbB])?/.exec(text);
+    if (!match) return null;
+    const num = Number(match[1]);
+    if (!Number.isFinite(num)) return null;
+    const unit = match[2] || "";
+    if (unit === "亿" || unit === "B" || unit === "b") return Math.round(num * 1e8);
+    if (unit === "万") return Math.round(num * 1e4);
+    if (unit === "M" || unit === "m") return Math.round(num * 1e6);
+    if (unit === "K" || unit === "k") return Math.round(num * 1e3);
+    return Math.round(num);
+  }
+
+  function av2bv(aidInput) {
+    try {
+      const aid = BigInt(String(aidInput).replace(/^av/i, ""));
+      if (aid <= 0n) return "";
+      const XOR_CODE = 23442827791579n;
+      const MAX_AID = 1n << 51n;
+      const BASE = 58n;
+      const alphabet = "FcwAPNKTMug3GV5Lj7EJnHpWsx4tb8haYeviqBz6rkCy12mUSDQX9RdoZf";
+      const bytes = ["B", "V", "1", "0", "0", "0", "0", "0", "0", "0", "0", "0"];
+      let bvIndex = bytes.length - 1;
+      let tmp = (MAX_AID | aid) ^ XOR_CODE;
+      while (tmp > 0n && bvIndex >= 3) {
+        bytes[bvIndex] = alphabet[Number(tmp % BASE)];
+        tmp /= BASE;
+        bvIndex -= 1;
+      }
+      [bytes[3], bytes[9]] = [bytes[9], bytes[3]];
+      [bytes[4], bytes[7]] = [bytes[7], bytes[4]];
+      return bytes.join("");
+    } catch {
+      return "";
+    }
+  }
+
+  function isLibrarySafeRoute(siteId, pathname = "", search = "", hostname = "") {
+    const path = (pathname || "/").toLowerCase();
+    const qs = (search || "").toLowerCase();
+    const host = (hostname || "").toLowerCase();
+
+    switch (siteId) {
+      case "bilibili":
+        if (
+          host === "space.bilibili.com" ||
+          host === "account.bilibili.com" ||
+          host === "message.bilibili.com" ||
+          host === "t.bilibili.com" ||
+          host === "live.bilibili.com" ||
+          host === "link.bilibili.com"
+        ) {
+          return true;
+        }
+        return (
+          path.startsWith("/anime/") ||
+          path.startsWith("/history") ||
+          path.startsWith("/account") ||
+          path.startsWith("/watchlater") ||
+          path.startsWith("/list/watchlater") ||
+          path.startsWith("/medialist/detail")
+        );
+      case "youtube":
+        if (
+          path.startsWith("/feed/history") ||
+          path.startsWith("/feed/library") ||
+          path.startsWith("/feed/you") ||
+          path.startsWith("/feed/playlists")
+        ) {
+          return true;
+        }
+        return path.startsWith("/playlist") && (qs.includes("list=wl") || qs.includes("list=ll"));
+      case "zhihu":
+        return path.startsWith("/collections") || path.startsWith("/people/");
+      case "xiaohongshu":
+        return path.startsWith("/notification") || path.startsWith("/chat");
+      case "twitter":
+        return path.startsWith("/i/bookmarks") || path.startsWith("/messages");
+      default:
+        return false;
+    }
+  }
+
   function buildDefaultModules(siteId) {
     const site = SITES[siteId];
     const modules = {};
@@ -602,13 +987,15 @@
     for (const siteId of SITE_ORDER) {
       sites[siteId] = createDefaultSiteConfig(siteId);
     }
+    const filter = createDefaultFilterConfig();
     return {
       version: SCHEMA_VERSION,
       globalEnabled: true,
       showCleanHint: false,
       slashSearchShortcut: true,
-      keywordBlockEnabled: true,
-      keywordRules: [],
+      keywordBlockEnabled: filter.enabled,
+      keywordRules: [...filter.titleRules],
+      filter,
       theme: "auto",
       sites,
     };
@@ -628,6 +1015,18 @@
           ? stored.showCleanHint
           : defaults.showCleanHint;
 
+    // Keep backward compatibility for pre-v5 stored objects that only had keywordRules
+    const hasFilterObj = Boolean(stored.filter && typeof stored.filter === "object");
+    const rawFilter = hasFilterObj ? { ...stored.filter } : {};
+    if (!hasFilterObj && Array.isArray(stored.keywordRules)) {
+      rawFilter.titleRules = stored.keywordRules;
+    }
+    const mergedFilter = normalizeFilterConfig(
+      rawFilter,
+      stored.keywordBlockEnabled,
+      stored.keywordRules
+    );
+
     const merged = {
       version: SCHEMA_VERSION,
       globalEnabled:
@@ -639,11 +1038,9 @@
         typeof stored.slashSearchShortcut === "boolean"
           ? stored.slashSearchShortcut
           : defaults.slashSearchShortcut,
-      keywordBlockEnabled:
-        typeof stored.keywordBlockEnabled === "boolean"
-          ? stored.keywordBlockEnabled
-          : defaults.keywordBlockEnabled,
-      keywordRules: normalizeKeywordRules(stored.keywordRules),
+      keywordBlockEnabled: mergedFilter.enabled,
+      keywordRules: [...mergedFilter.titleRules],
+      filter: mergedFilter,
       theme:
         stored.theme === "light" || stored.theme === "dark" || stored.theme === "auto"
           ? stored.theme
@@ -750,6 +1147,23 @@
     };
   }
 
+  async function readSettingsFastForContent() {
+    if (typeof chrome === "undefined" || !chrome.storage) {
+      return cloneDefaultSettings();
+    }
+    const localRes = await storageGetRaw(chrome.storage.local, STORAGE_KEY);
+    if (localRes.ok && localRes.value && typeof localRes.value === "object") {
+      return mergeWithDefaults(localRes.value);
+    }
+    if (chrome.storage.sync) {
+      const syncRes = await storageGetRaw(chrome.storage.sync, STORAGE_KEY);
+      if (syncRes.ok && syncRes.value && typeof syncRes.value === "object") {
+        return mergeWithDefaults(syncRes.value);
+      }
+    }
+    return cloneDefaultSettings();
+  }
+
   async function writeSettingsToStorage(settings) {
     const normalized = mergeWithDefaults(settings);
     const payload = { ...normalized, updatedAt: Date.now() };
@@ -852,17 +1266,28 @@
   globalThis.FeedFocusConfig = {
     STORAGE_KEY,
     CACHE_KEY,
+    LEGACY_CACHE_KEYS,
     SCHEMA_VERSION,
     SITE_ORDER,
     SITES,
     DEFAULT_SETTINGS,
     parseKeywordRuleLine,
+    parseDoubleTagRuleLine,
     normalizeKeywordRules,
     compileKeywordRules,
+    compileDoubleTagRules,
+    createDefaultFilterConfig,
+    normalizeFilterConfig,
+    convertExternalConfig,
+    parseDurationText,
+    parseMetricCountText,
+    av2bv,
+    isLibrarySafeRoute,
     createDefaultSiteConfig,
     cloneDefaultSettings,
     mergeWithDefaults,
     readSettingsFromStorage,
+    readSettingsFastForContent,
     writeSettingsToStorage,
     detectSiteFromHostname,
     classifyPageRoute,

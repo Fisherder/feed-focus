@@ -21,7 +21,7 @@
       <nav class="side-nav" aria-label="设置分类">
         <a href="#general" data-section="general" aria-current="page">常规</a>
         <a href="#sites" data-section="sites">站点管理</a>
-        <a href="#blocking" data-section="blocking">关键词屏蔽</a>
+        <a href="#blocking" data-section="blocking">内容过滤</a>
         <a href="#about" data-section="about">数据与关于</a>
       </nav>
 
@@ -76,35 +76,297 @@
         </section>
 
         <section id="blocking" hidden aria-labelledby="blocking-title">
-          <h1 id="blocking-title">关键词屏蔽</h1>
+          <div class="section-head">
+            <h1 id="blocking-title">内容深度过滤</h1>
+            <div class="btn-group">
+              <button id="btn-keyword-clear" class="btn" type="button" title="清空当前所有文本规则">清空规则</button>
+              <button id="btn-keyword-save" class="btn btn-primary" type="button">保存规则</button>
+            </div>
+          </div>
+          <p class="section-note">
+            按标题、作者/UP主、时长、播放量、标签与互动比精准过滤信息流与搜索结果卡片。仅在配置了对应规则时按需工作。
+          </p>
 
           <label class="setting-row">
             <div class="setting-text">
-              <div class="setting-title">启用跨平台关键词 / 正则卡片屏蔽</div>
-              <div class="setting-desc">对 Bilibili、YouTube、知乎、小红书、X 的信息流和搜索卡片标题生效</div>
+              <div class="setting-title">启用多维卡片与热搜过滤</div>
+              <div class="setting-desc">对 Bilibili、YouTube、知乎、小红书、X 的视频/图文卡片生效</div>
             </div>
             <input id="keyword-enabled" class="switch" type="checkbox" role="switch" />
           </label>
 
+          <div class="setting-row">
+            <div class="setting-text">
+              <label class="setting-title" for="filter-display-mode">屏蔽展示方式</label>
+              <div class="setting-desc">保留占位遮罩可避免多列网格与小红书瀑布流重排跳屏（弹窗 ⋯ 菜单支持一键临时透视）</div>
+            </div>
+            <select id="filter-display-mode">
+              <option value="overlay">保留占位遮罩（推荐）</option>
+              <option value="hide">直接隐藏卡片</option>
+            </select>
+          </div>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">遮罩仅显示屏蔽类型</div>
+              <div class="setting-desc">开启后仅提示「已按标题屏蔽」等类型，隐藏具体命中的屏蔽词文本</div>
+            </div>
+            <input id="filter-only-type" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">隐藏设置页中的屏蔽词</div>
+              <div class="setting-desc">未聚焦编辑框时自动对屏蔽词打码模糊，点击输入框时临时清晰显示</div>
+            </div>
+            <input id="filter-mask-words" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">自动保护个人收藏夹、历史记录与空间</div>
+              <div class="setting-desc">跳过历史记录、稍后再看、收藏夹、个人主页与书签页，防止误伤个人内容</div>
+            </div>
+            <input id="filter-skip-library" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">按标题规则同步过滤单条热搜项</div>
+              <div class="setting-desc">在未隐藏整个热搜榜时，自动用下方标题规则屏蔽命中的单条热搜词</div>
+            </div>
+            <input id="filter-trending-items" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <h2 class="sub-heading">跨平台通用规则 <span class="api-badge">5 站免 API · 零延迟</span></h2>
+
           <div class="editor-block">
             <label class="field-label" for="keyword-textarea">
-              <span>屏蔽规则列表</span>
-              <small>每行一条：普通关键词（忽略大小写）或 <code>/正则/i</code>，<code>#</code> 开头为注释</small>
+              <span>按标题 / 正文屏蔽</span>
+              <small>每行一条：普通词（忽略大小写）或 <code>/正则/i</code>，<code>#</code> 开头为注释</small>
             </label>
             <textarea
               id="keyword-textarea"
-              rows="10"
+              class="rule-textarea"
+              rows="5"
               spellcheck="false"
               placeholder="例如：&#10;震惊&#10;直播带货&#10;/^【广告】/i"
             ></textarea>
-            <div class="editor-footer">
+            <div class="editor-meta">
               <span id="keyword-status" class="keyword-status">当前共 0 条有效规则</span>
-              <div class="btn-group">
-                <button id="btn-keyword-clear" class="btn" type="button">清空</button>
-                <button id="btn-keyword-save" class="btn btn-primary" type="button">保存规则</button>
+            </div>
+          </div>
+
+          <div class="editor-grid-2">
+            <div class="editor-block">
+              <label class="field-label" for="author-rules-textarea">
+                <span>按 UP主 / 作者 / UID 屏蔽</span>
+                <small>名称、UID、<code>@handle</code> 或 <code>/正则/i</code></small>
+              </label>
+              <textarea
+                id="author-rules-textarea"
+                class="rule-textarea"
+                rows="4"
+                spellcheck="false"
+                placeholder="例如：&#10;某营销号名称&#10;12345678&#10;/剪辑号$/"
+              ></textarea>
+              <div class="editor-meta">
+                <span id="author-rules-status" class="keyword-status">0 条规则</span>
+              </div>
+            </div>
+
+            <div class="editor-block">
+              <label class="field-label" for="whitelist-textarea">
+                <span>创作者白名单（免屏蔽）</span>
+                <small>最高优先级，命中白名单永不屏蔽</small>
+              </label>
+              <textarea
+                id="whitelist-textarea"
+                class="rule-textarea"
+                rows="4"
+                spellcheck="false"
+                placeholder="关注的 UP 主名称、UID 或 @handle"
+              ></textarea>
+              <div class="editor-meta">
+                <span id="whitelist-status" class="keyword-status">0 条白名单</span>
               </div>
             </div>
           </div>
+
+          <div class="threshold-grid">
+            <div class="threshold-card">
+              <label for="min-duration-input">最短视频时长（秒）</label>
+              <input id="min-duration-input" type="number" min="0" step="5" placeholder="0 为不限" />
+              <small>低于该秒数即屏蔽（B站/YouTube）</small>
+            </div>
+            <div class="threshold-card">
+              <label for="max-duration-input">最长视频时长（秒）</label>
+              <input id="max-duration-input" type="number" min="0" step="60" placeholder="0 为不限" />
+              <small>超过该秒数即屏蔽（0 为关闭）</small>
+            </div>
+            <div class="threshold-card">
+              <label for="min-views-input">最低播放 / 点赞量</label>
+              <input id="min-views-input" type="number" min="0" step="100" placeholder="0 为不限" />
+              <small>B站/YouTube 播放量、小红书点赞数</small>
+            </div>
+          </div>
+
+          <h2 class="sub-heading">Bilibili 深度专属过滤 <span class="api-badge">按需请求 · 会话缓存防风控</span></h2>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">过滤首页/搜索页非投稿视频杂项 <span class="api-badge">免 API</span></div>
+              <div class="setting-desc">自动移除穿插的课堂课程、赛事番剧大卡、带货推广与综合搜索页直播卡</div>
+            </div>
+            <input id="bili-hide-nonvideo" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">屏蔽充电专属视频 <span class="api-badge">DOM + 视频 API</span></div>
+              <div class="setting-desc">自动识别卡片角标或视频详情中的充电专属标记</div>
+            </div>
+            <input id="bili-block-charging" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">屏蔽竖屏视频 <span class="api-badge">视频 API</span></div>
+              <div class="setting-desc">根据视频真实分辨率过滤宽小于高的竖屏短视频</div>
+            </div>
+            <input id="bili-block-portrait" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <div class="threshold-grid">
+            <div class="threshold-card">
+              <label for="bili-max-fav-coin">最高「收藏 / 投币比」</label>
+              <input id="bili-max-fav-coin" type="number" min="0" step="1" placeholder="推荐 10（0 关闭）" />
+              <small>防刷数据党（仅播放≥5000、收藏≥50、发布≥2h 生效）</small>
+            </div>
+            <div class="threshold-card">
+              <label for="bili-min-like-rate">最低点赞率 (%)</label>
+              <input id="bili-min-like-rate" type="number" min="0" max="100" step="0.5" placeholder="0 为关闭" />
+              <small>点赞数 / 播放量百分比阈值</small>
+            </div>
+            <div class="threshold-card">
+              <label for="bili-min-coin-rate">最低投币率 (%)</label>
+              <input id="bili-min-coin-rate" type="number" min="0" max="100" step="0.1" placeholder="0 为关闭" />
+              <small>投币数 / 播放量百分比阈值</small>
+            </div>
+          </div>
+
+          <div class="editor-grid-2">
+            <div class="editor-block">
+              <label class="field-label" for="bili-tag-textarea">
+                <span>按视频标签屏蔽 <span class="api-badge">标签 API</span></span>
+                <small>普通词或 <code>/正则/i</code></small>
+              </label>
+              <textarea
+                id="bili-tag-textarea"
+                class="rule-textarea"
+                rows="4"
+                spellcheck="false"
+                placeholder="例如：&#10;手游推广&#10;标题党"
+              ></textarea>
+              <div class="editor-meta">
+                <span id="bili-tag-status" class="keyword-status">0 条标签规则</span>
+              </div>
+            </div>
+
+            <div class="editor-block">
+              <label class="field-label" for="bili-double-tag-textarea">
+                <span>按双重标签屏蔽引战 <span class="api-badge">标签 API</span></span>
+                <small>格式 <code>标签A|标签B</code> 同时包含才屏蔽</small>
+              </label>
+              <textarea
+                id="bili-double-tag-textarea"
+                class="rule-textarea"
+                rows="4"
+                spellcheck="false"
+                placeholder="例如：&#10;原神|鸣潮&#10;安卓|苹果"
+              ></textarea>
+              <div class="editor-meta">
+                <span id="bili-double-tag-status" class="keyword-status">0 条双重标签规则</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-block">
+            <label class="field-label" for="bili-partition-textarea">
+              <span>按视频分区屏蔽 <span class="api-badge">视频 API</span></span>
+              <small>如：娱乐、日常、搞笑（每行一个分区名或 <code>/正则/i</code>）</small>
+            </label>
+            <textarea
+              id="bili-partition-textarea"
+              class="rule-textarea"
+              rows="3"
+              spellcheck="false"
+              placeholder="例如：&#10;明星综合&#10;网红"
+            ></textarea>
+            <div class="editor-meta">
+              <span id="bili-partition-status" class="keyword-status">0 条分区规则</span>
+            </div>
+          </div>
+
+          <details class="adv-details">
+            <summary>更多 B 站高阶过滤（UP主等级/粉丝/简介、精选评论与置顶评论）</summary>
+            <div class="adv-details-body">
+              <div class="threshold-grid threshold-grid-2">
+                <div class="threshold-card">
+                  <label for="bili-min-up-level">最低 UP 主等级 (0–6) <span class="api-badge">UP API</span></label>
+                  <input id="bili-min-up-level" type="number" min="0" max="6" step="1" placeholder="0 为不限" />
+                  <small>屏蔽低于指定等级的新号/营销号（缓存 4 小时）</small>
+                </div>
+                <div class="threshold-card">
+                  <label for="bili-min-up-fans">最低 UP 主粉丝数 <span class="api-badge">UP API</span></label>
+                  <input id="bili-min-up-fans" type="number" min="0" step="100" placeholder="0 为不限" />
+                  <small>屏蔽粉丝数低于阈值的账号</small>
+                </div>
+              </div>
+
+              <div class="editor-block">
+                <label class="field-label" for="bili-up-sign-textarea">
+                  <span>按 UP 主个人简介屏蔽 <span class="api-badge">UP API</span></span>
+                  <small>支持普通词或 <code>/正则/i</code></small>
+                </label>
+                <textarea
+                  id="bili-up-sign-textarea"
+                  class="rule-textarea"
+                  rows="3"
+                  spellcheck="false"
+                  placeholder="例如：商务合作加V、橱窗同款"
+                ></textarea>
+                <div class="editor-meta">
+                  <span id="bili-up-sign-status" class="keyword-status">0 条简介规则</span>
+                </div>
+              </div>
+
+              <label class="setting-row">
+                <div class="setting-text">
+                  <div class="setting-title">屏蔽开启「精选评论」的视频 <span class="api-badge">评论 API · 低频队列</span></div>
+                  <div class="setting-desc">诈骗与高争议带货视频常开启评论精选控评（已内置串行限流保护）</div>
+                </div>
+                <input id="bili-block-filtered-comments" class="switch" type="checkbox" role="switch" />
+              </label>
+
+              <div class="editor-block">
+                <label class="field-label" for="bili-top-comment-textarea">
+                  <span>按置顶评论内容屏蔽 <span class="api-badge">评论 API · 低频队列</span></span>
+                  <small>过滤评论区置顶蓝链带货、私域引流话术</small>
+                </label>
+                <textarea
+                  id="bili-top-comment-textarea"
+                  class="rule-textarea"
+                  rows="3"
+                  spellcheck="false"
+                  placeholder="例如：&#10;领券&#10;同款链接"
+                ></textarea>
+                <div class="editor-meta">
+                  <span id="bili-top-comment-status" class="keyword-status">0 条置顶评论规则</span>
+                </div>
+              </div>
+            </div>
+          </details>
         </section>
 
         <section id="about" hidden aria-labelledby="about-title">
@@ -113,15 +375,15 @@
           <div class="setting-row">
             <div class="setting-text">
               <div class="setting-title">导出配置</div>
-              <div class="setting-desc">将当前所有站点开关与关键词规则导出为 JSON 文件</div>
+              <div class="setting-desc">将当前所有站点开关与深度过滤规则导出为 JSON 文件</div>
             </div>
             <button id="btn-export" class="btn" type="button">导出 JSON</button>
           </div>
 
           <div class="setting-row">
             <div class="setting-text">
-              <div class="setting-title">导入配置</div>
-              <div class="setting-desc">从之前导出的 JSON 备份恢复设置</div>
+              <div class="setting-title">导入配置（兼容油猴屏蔽脚本 JSON）</div>
+              <div class="setting-desc">支持恢复 FeedFocus 备份，或直接导入「B站按标签/标题/时长/UP主屏蔽视频」导出的 JSON 配置</div>
             </div>
             <div>
               <input id="import-file-input" type="file" accept="application/json" hidden />

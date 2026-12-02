@@ -27,6 +27,8 @@
   const elBtnSelectAll = document.getElementById("btn-select-all");
   const elBtnSelectNone = document.getElementById("btn-select-none");
   const elBtnResetSite = document.getElementById("btn-reset-site");
+  const elBtnTogglePeek = document.getElementById("btn-toggle-peek");
+  const elBtnOpenBlocking = document.getElementById("btn-open-blocking");
   const elModuleList = document.getElementById("module-list");
   const elSiteFooter = document.getElementById("site-footer");
 
@@ -285,9 +287,24 @@
     render();
   });
 
-  elChoicesMenuBtn.addEventListener("click", (e) => {
+  elChoicesMenuBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
     const willOpen = elChoicesMenu.hidden;
+    if (willOpen && elBtnTogglePeek) {
+      try {
+        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (activeTab?.id) {
+          const st = await chrome.tabs
+            .sendMessage(activeTab.id, { type: "FF_GET_PEEK_STATE" })
+            .catch(() => null);
+          if (st?.ok) {
+            elBtnTogglePeek.textContent = st.peek ? "恢复遮罩隐藏" : "透视已屏蔽卡片";
+          }
+        }
+      } catch {
+        // Ignore
+      }
+    }
     elChoicesMenu.hidden = !willOpen;
     elChoicesMenuBtn.setAttribute("aria-expanded", String(willOpen));
   });
@@ -330,6 +347,32 @@
     await persistAndBroadcast(settings);
     render();
   });
+
+  if (elBtnTogglePeek) {
+    elBtnTogglePeek.addEventListener("click", async () => {
+      closeMenu();
+      try {
+        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (activeTab?.id) {
+          await chrome.tabs.sendMessage(activeTab.id, { type: "FF_TOGGLE_PEEK_BLOCKED" });
+        }
+      } catch {
+        // Ignore
+      }
+    });
+  }
+
+  if (elBtnOpenBlocking) {
+    elBtnOpenBlocking.addEventListener("click", async () => {
+      closeMenu();
+      const res = await chrome.runtime
+        .sendMessage({ type: "FF_OPEN_SETTINGS", section: "blocking" })
+        .catch(() => null);
+      if (res?.ok) {
+        window.close();
+      }
+    });
+  }
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if ((areaName !== "local" && areaName !== "sync") || !changes[Config.STORAGE_KEY]) return;

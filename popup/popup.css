@@ -239,7 +239,7 @@ body {
   position: absolute;
   top: 26px;
   right: 0;
-  min-width: 104px;
+  min-width: 132px;
   padding: 4px;
   border-radius: 8px;
   background: var(--menu-bg);
@@ -248,6 +248,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.choices-menu-sep {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--border);
 }
 
 .choices-menu[hidden] {

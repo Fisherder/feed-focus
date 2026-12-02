@@ -70,8 +70,53 @@ const MOCK_PAGES = {
   "https://search.bilibili.com/all?keyword=test": `<!doctype html>
 <html lang="zh-CN"><head><title>B站搜索</title></head>
 <body>
-  <div class="bili-video-card" id="card-kw-hit"><h3 class="bili-video-card__info--tit" title="震惊！震惊部最新消息">震惊！震惊部最新消息</h3></div>
-  <div class="bili-video-card" id="card-kw-safe"><h3 class="bili-video-card__info--tit" title="Rust 异步编程实战">Rust 异步编程实战</h3></div>
+  <div class="col_3" id="wrap-kw-hit">
+    <div class="bili-video-card" id="card-kw-hit">
+      <a href="https://www.bilibili.com/video/BV1WJ4m1u79n"><span class="bili-video-card__stats__duration">05:20</span></a>
+      <div class="bili-video-card__stats--item"><span>2.5万</span></div>
+      <h3 class="bili-video-card__info--tit" title="震惊！震惊部最新消息">震惊！震惊部最新消息</h3>
+      <a href="https://space.bilibili.com/999999"><span class="bili-video-card__info--author">普通营销号</span></a>
+    </div>
+  </div>
+  <div class="col_3" id="wrap-kw-safe">
+    <div class="bili-video-card" id="card-kw-safe">
+      <a href="https://www.bilibili.com/video/BV1NoTyzBEsx"><span class="bili-video-card__stats__duration">12:40</span></a>
+      <div class="bili-video-card__stats--item"><span>8.6万</span></div>
+      <h3 class="bili-video-card__info--tit" title="Rust 异步编程实战">Rust 异步编程实战</h3>
+      <a href="https://space.bilibili.com/888888"><span class="bili-video-card__info--author">硬核技术君</span></a>
+    </div>
+  </div>
+  <div class="col_3" id="wrap-whitelisted">
+    <div class="bili-video-card" id="card-whitelisted">
+      <a href="https://www.bilibili.com/video/BV1st411Y73m"><span class="bili-video-card__stats__duration">00:20</span></a>
+      <div class="bili-video-card__stats--item"><span>120</span></div>
+      <h3 class="bili-video-card__info--tit" title="震惊！收藏夹宝藏教程">震惊！收藏夹宝藏教程</h3>
+      <a href="https://space.bilibili.com/351422438"><span class="bili-video-card__info--author">宝藏UP主</span></a>
+    </div>
+  </div>
+  <div class="col_3" id="wrap-short-lowview">
+    <div class="bili-video-card" id="card-short-lowview">
+      <a href="https://www.bilibili.com/video/BV1Cz42187ju"><span class="bili-video-card__stats__duration">00:35</span></a>
+      <div class="bili-video-card__stats--item"><span>320</span></div>
+      <h3 class="bili-video-card__info--tit" title="水时长短视频">水时长短视频</h3>
+      <a href="https://space.bilibili.com/777777"><span class="bili-video-card__info--author">路人甲</span></a>
+    </div>
+  </div>
+  <div class="col_3" id="wrap-cheese">
+    <div class="bili-video-card" id="card-cheese">
+      <a href="https://www.bilibili.com/cheese/play/ep1234">课堂付费课</a>
+      <h3 class="bili-video-card__info--tit" title="进阶付费课程">进阶付费课程</h3>
+    </div>
+  </div>
+</body></html>`,
+
+  "https://space.bilibili.com/351422438/favlist": `<!doctype html>
+<html lang="zh-CN"><head><title>我的收藏夹</title></head>
+<body>
+  <div class="bili-video-card" id="fav-card-1">
+    <a href="https://www.bilibili.com/video/BV1WJ4m1u79n"><span class="bili-video-card__stats__duration">00:15</span></a>
+    <h3 class="bili-video-card__info--tit" title="震惊！我收藏的视频">震惊！我收藏的视频</h3>
+  </div>
 </body></html>`,
 
   "https://www.youtube.com/": `<!doctype html>
@@ -195,6 +240,13 @@ const MOCK_PAGES = {
 
   "https://www.xiaohongshu.com/explore": `<!doctype html>
 <html lang="zh-CN"><head><title>小红书首页</title></head><body><div class="feeds-container">首页</div></body></html>`,
+
+  "https://www.xiaohongshu.com/explore/67a1b2c3d4e5f60123456789": `<!doctype html>
+<html lang="zh-CN"><head><title>笔记详情</title></head>
+<body>
+  <div id="exploreFeeds" class="explore-feeds-wrapper">背景首页推荐瀑布流</div>
+  <div id="noteContainer" class="note-container">打开的笔记正文详情</div>
+</body></html>`,
 
   "https://www.xiaohongshu.com/livelist": `<!doctype html>
 <html lang="zh-CN"><head><title>小红书直播</title></head>
@@ -326,7 +378,47 @@ async function getVisibility(page, selector) {
   return page.locator(selector).first().evaluate((el) => getComputedStyle(el).visibility);
 }
 
-async function installMockRoutes(context) {
+const MOCK_BILI_API = {
+  views: {
+    BV1WJ4m1u79n: {
+      owner: { name: "普通营销号", mid: 999999 },
+      aid: 10001,
+      pubdate: Math.floor(Date.now() / 1000) - 86400,
+      duration: 320,
+      tname: "手机游戏",
+      stat: { view: 25000, like: 300, coin: 20, favorite: 600 }, // fav/coin ratio = 30!
+      is_upower_exclusive: false,
+      dimension: { width: 1920, height: 1080 },
+    },
+    BV1NoTyzBEsx: {
+      owner: { name: "硬核技术君", mid: 888888 },
+      aid: 10002,
+      pubdate: Math.floor(Date.now() / 1000) - 86400,
+      duration: 760,
+      tname: "计算机技术",
+      stat: { view: 86000, like: 6500, coin: 3200, favorite: 4800 }, // fav/coin ratio = 1.5
+      is_upower_exclusive: false,
+      dimension: { width: 1920, height: 1080 },
+    },
+    BV1Cz42187ju: {
+      owner: { name: "路人甲", mid: 777777 },
+      aid: 10003,
+      pubdate: Math.floor(Date.now() / 1000) - 86400,
+      duration: 35,
+      tname: "日常",
+      stat: { view: 320, like: 5, coin: 0, favorite: 2 },
+      is_upower_exclusive: false,
+      dimension: { width: 1080, height: 1920 }, // portrait!
+    },
+  },
+  tags: {
+    BV1WJ4m1u79n: [{ tag_name: "原神" }, { tag_name: "鸣潮" }, { tag_name: "手游对比" }],
+    BV1NoTyzBEsx: [{ tag_name: "原神" }, { tag_name: "Rust" }, { tag_name: "编程" }],
+    BV1Cz42187ju: [{ tag_name: "生活记录" }],
+  },
+};
+
+async function installMockRoutes(context, apiStats = { calls: 0 }) {
   await context.route("**/*", async (route) => {
     const url = route.request().url();
     if (Object.prototype.hasOwnProperty.call(MOCK_PAGES, url)) {
@@ -334,6 +426,30 @@ async function installMockRoutes(context) {
         status: 200,
         contentType: "text/html; charset=utf-8",
         body: MOCK_PAGES[url],
+      });
+      return;
+    }
+    if (url.startsWith("https://api.bilibili.com/x/web-interface/view?")) {
+      apiStats.calls += 1;
+      const bvid = new URL(url).searchParams.get("bvid") || "";
+      const data = MOCK_BILI_API.views[bvid];
+      await route.fulfill({
+        status: 200,
+        headers: { "Access-Control-Allow-Origin": "*" },
+        contentType: "application/json; charset=utf-8",
+        body: JSON.stringify(data ? { code: 0, data } : { code: -404 }),
+      });
+      return;
+    }
+    if (url.startsWith("https://api.bilibili.com/x/web-interface/view/detail/tag?")) {
+      apiStats.calls += 1;
+      const bvid = new URL(url).searchParams.get("bvid") || "";
+      const data = MOCK_BILI_API.tags[bvid] || [];
+      await route.fulfill({
+        status: 200,
+        headers: { "Access-Control-Allow-Origin": "*" },
+        contentType: "application/json; charset=utf-8",
+        body: JSON.stringify({ code: 0, data }),
       });
       return;
     }
@@ -351,10 +467,11 @@ async function runMockSuite() {
   const pageErrors = [];
   worker.on("pageerror", (err) => workerErrors.push(err.message));
 
+  const apiStats = { calls: 0 };
   try {
-    await installMockRoutes(context);
+    await installMockRoutes(context, apiStats);
 
-    // 1. Verify initial storage initialized by background.js (v3 schema)
+    // 1. Verify initial storage initialized by background.js (v5 schema)
     let initialSettings = null;
     for (let i = 0; i < 20; i += 1) {
       initialSettings = await worker.evaluate(
@@ -364,11 +481,13 @@ async function runMockSuite() {
       await new Promise((r) => setTimeout(r, 100));
     }
     assert.ok(initialSettings, "background.js should initialize ff_settings in chrome.storage.local");
-    assert.equal(initialSettings.version, 4);
+    assert.equal(initialSettings.version, 5);
     assert.equal(initialSettings.globalEnabled, true);
     assert.equal(initialSettings.showCleanHint, false);
     assert.equal(initialSettings.keywordBlockEnabled, true);
     assert.deepEqual(initialSettings.keywordRules, []);
+    assert.equal(initialSettings.filter.displayMode, "overlay");
+    assert.equal(initialSettings.filter.skipUserLibraryPages, true);
     assert.deepEqual(Object.keys(initialSettings.sites).sort(), [
       "bilibili",
       "twitter",
@@ -377,7 +496,7 @@ async function runMockSuite() {
       "zhihu",
     ]);
 
-    // 2. Test Popup UI interactions, collapsible groups & v1/v2 -> v3 migration
+    // 2. Test Popup UI interactions, collapsible groups, v1 -> v5 migration & tjxwork JSON importer
     const popupPage = await context.newPage();
     popupPage.on("pageerror", (err) => pageErrors.push(`popup: ${err.message}`));
     await popupPage.goto(`chrome-extension://${extensionId}/popup/popup.html`, {
@@ -390,6 +509,7 @@ async function runMockSuite() {
         globalEnabled: true,
         showCleanHint: true,
         slashSearchShortcut: true,
+        keywordRules: ["标题党"],
         theme: "dark",
         sites: {
           bilibili: { enabled: true, modules: { comments: true } },
@@ -397,14 +517,42 @@ async function runMockSuite() {
         },
       })
     );
-    assert.equal(migratedV1.version, 4);
-    assert.equal(migratedV1.showCleanHint, false, "v1 -> v4 migration must disable showCleanHint");
+    assert.equal(migratedV1.version, 5);
+    assert.equal(migratedV1.showCleanHint, false, "v1 -> v5 migration must disable showCleanHint");
+    assert.deepEqual(migratedV1.filter.titleRules, ["标题党"]);
     assert.equal(migratedV1.sites.bilibili.modules.comments, true);
     assert.equal(migratedV1.sites.xiaohongshu.modules.clean_search_home, true);
     assert.equal(migratedV1.sites.xiaohongshu.modules.home_feed, false);
     assert.equal(migratedV1.sites.xiaohongshu.modules.live_feed, true);
     assert.equal(migratedV1.sites.xiaohongshu.modules.side_diandian, true);
     assert.equal(migratedV1.sites.xiaohongshu.modules.side_publish, false);
+
+    // Verify tjxwork Userscript JSON compatibility converter
+    const importedTj = await popupPage.evaluate(() =>
+      globalThis.FeedFocusConfig.convertExternalConfig({
+        blockedTitle_Switch: true,
+        blockedTitle_UseRegular: true,
+        blockedTitle_Array: ["震惊", "标题党"],
+        blockedNameOrUid_Switch: true,
+        blockedNameOrUid_UseRegular: false,
+        blockedNameOrUid_Array: ["999999"],
+        doubleBlockedTag_Switch: true,
+        doubleBlockedTag_UseRegular: true,
+        doubleBlockedTag_Array: ["原神|鸣潮"],
+        whitelistNameOrUid_Switch: true,
+        whitelistNameOrUid_Array: ["351422438"],
+        blockedAboveFavoriteCoinRatio_Switch: true,
+        blockedAboveFavoriteCoinRatio: 10,
+        blockedOverlayOnlyDisplaysType_Switch: true,
+        hideVideoMode_Switch: true,
+      })
+    );
+    assert.ok(importedTj, "convertExternalConfig should detect tjxwork JSON");
+    assert.equal(importedTj.filter.displayMode, "hide");
+    assert.equal(importedTj.filter.overlayOnlyShowType, true);
+    assert.equal(importedTj.filter.biliMaxFavCoinRatio, 10);
+    assert.deepEqual(importedTj.filter.biliDoubleTagRules, ["/原神/|/鸣潮/"]);
+    assert.deepEqual(importedTj.filter.whitelistAuthors, ["/^351422438$/"]);
 
     // Verify minimalist Popup layout: removed clutter elements are absent, gear button exists
     for (const removedSel of [
@@ -534,26 +682,97 @@ async function runMockSuite() {
     assert.equal(await getVisibility(biliVideo, ".bpx-player-ending-related-item-cancel"), "visible");
     assert.equal(await getVisibility(biliVideo, ".bpx-player-ending-related-item-countdown"), "visible");
 
-    // Keyword/Regex blocking via dedicated Settings page (#blocking) on Bilibili search page
+    // Deep multi-dimensional filtering via dedicated Settings page (#blocking) on Bilibili search & favlist
     const biliSearch = await context.newPage();
     await biliSearch.goto("https://search.bilibili.com/all?keyword=test", {
       waitUntil: "domcontentloaded",
     });
     await biliSearch.waitForSelector('html[data-ff-active="true"]');
+    // Non-video cheese course card on Bilibili search should be hidden automatically!
+    assert.equal(await getDisplay(biliSearch, "#wrap-cheese"), "none");
+    assert.equal(apiStats.calls, 0, "Zero Bilibili API calls should be made when no API rules are enabled");
+
     await settingsPage.locator('.side-nav a[data-section="blocking"]').click();
     await settingsPage.waitForSelector("#blocking:not([hidden])");
+
+    // 3a. Title + Whitelist + DOM Duration (< 60s) — still ZERO API calls!
     await settingsPage.locator("#keyword-textarea").fill("震惊\n/^Rust/i");
+    await settingsPage.locator("#whitelist-textarea").fill("351422438");
+    await settingsPage.locator("#min-duration-input").fill("60");
     await settingsPage.locator("#btn-keyword-save").click();
+
     await biliSearch.waitForFunction(
       () =>
         document.getElementById("card-kw-hit").classList.contains("ff-keyword-blocked-card") &&
-        document.getElementById("card-kw-safe").classList.contains("ff-keyword-blocked-card")
+        document.getElementById("card-kw-safe").classList.contains("ff-keyword-blocked-card") &&
+        document.getElementById("card-short-lowview").classList.contains("ff-keyword-blocked-card") &&
+        !document.getElementById("card-whitelisted").classList.contains("ff-keyword-blocked-card")
     );
+    assert.equal(
+      apiStats.calls,
+      0,
+      "DOM-native title/whitelist/duration rules should block synchronously with 0 Bilibili API calls"
+    );
+
+    // Verify personal favourites page (space.bilibili.com) is protected by skipUserLibraryPages!
+    const biliFav = await context.newPage();
+    await biliFav.goto("https://space.bilibili.com/351422438/favlist", { waitUntil: "domcontentloaded" });
+    await biliFav.waitForSelector('html[data-ff-active="true"]');
+    await biliFav.waitForTimeout(120);
+    assert.equal(
+      await biliFav.locator("#fav-card-1").evaluate((el) => el.classList.contains("ff-keyword-blocked-card")),
+      false,
+      "Favourites / personal space must not have cards blocked"
+    );
+    await biliFav.close();
+
+    // 3b. Bilibili Double-Tag (原神|鸣潮) + High Fav/Coin Ratio + Hide mode + Overlay-Only-Type + Peek!
+    await settingsPage.locator("#keyword-textarea").fill("");
+    await settingsPage.locator("#min-duration-input").fill("");
+    await settingsPage.locator("#bili-double-tag-textarea").fill("原神|鸣潮");
+    await settingsPage.locator("#bili-block-portrait").click({ force: true });
+    await settingsPage.locator("#btn-keyword-save").click();
+
+    // BV1WJ4m1u79n has BOTH 原神 & 鸣潮 -> blocked! BV1NoTyzBEsx only has 原神 + Rust -> NOT blocked!
+    // BV1Cz42187ju is portrait (1080x1920) -> blocked!
+    await biliSearch.waitForFunction(
+      () =>
+        document.getElementById("card-kw-hit").classList.contains("ff-keyword-blocked-card") &&
+        !document.getElementById("card-kw-safe").classList.contains("ff-keyword-blocked-card") &&
+        document.getElementById("card-short-lowview").classList.contains("ff-keyword-blocked-card")
+    );
+    assert.ok(apiStats.calls > 0, "On-demand Bilibili tag/view API should fire when tag/portrait rules enabled");
+    assert.match(
+      await biliSearch.locator("#card-kw-hit").getAttribute("data-ff-kw-label"),
+      /双重标签屏蔽:\s*原神 \+ 鸣潮/
+    );
+
+    // Toggle overlayOnlyShowType -> hides matched words in label
+    await settingsPage.locator("#filter-only-type").click({ force: true });
+    await biliSearch.waitForFunction(
+      () => document.getElementById("card-kw-hit").getAttribute("data-ff-kw-label") === "已按双重标签屏蔽"
+    );
+
+    // Switch displayMode to "hide" -> outer .col_3 wrapper collapses!
+    await settingsPage.locator("#filter-display-mode").selectOption("hide");
+    await biliSearch.waitForFunction(
+      () => getComputedStyle(document.getElementById("wrap-kw-hit")).display === "none"
+    );
+
+    // Test temporary Peek mode (FF_TOGGLE_PEEK_BLOCKED) -> reveals hidden wrapper cleanly!
+    await biliSearch.evaluate(() => document.documentElement.setAttribute("data-ff-peek-blocked", "true"));
+    assert.notEqual(await getDisplay(biliSearch, "#wrap-kw-hit"), "none");
+    await biliSearch.evaluate(() => document.documentElement.removeAttribute("data-ff-peek-blocked"));
+
+    // Reset filter rules back to clean defaults
+    await settingsPage.locator("#filter-display-mode").selectOption("overlay");
+    await settingsPage.locator("#filter-only-type").click({ force: true });
+    await settingsPage.locator("#bili-block-portrait").click({ force: true });
     await settingsPage.locator("#btn-keyword-clear").click();
     await biliSearch.waitForFunction(
       () => !document.getElementById("card-kw-hit").classList.contains("ff-keyword-blocked-card")
     );
-    console.log("PASS: Bilibili right-nav granular, ending cancel preserve & Settings keyword/regex blocking");
+    console.log("PASS: Deep multi-dimensional filter (Title, Whitelist, Duration, Double-Tags, Portrait, Hide/Peek & Library safety)");
 
     // 4. YouTube: home, mix_promos, autoplay click-disable, title unread count
     const ytHome = await context.newPage();
@@ -660,6 +879,16 @@ async function runMockSuite() {
     assert.equal(await getDisplay(xhsLive, ".xhs-live-list-container"), "none");
     assert.equal(await getDisplay(xhsLive, "#nav-live"), "none");
     assert.notEqual(await getDisplay(xhsLive, "#nav-publish"), "none");
+
+    // Xiaohongshu note detail modal (/explore/<noteId>): hides background #exploreFeeds while keeping #noteContainer visible!
+    const xhsDetail = await context.newPage();
+    await xhsDetail.goto("https://www.xiaohongshu.com/explore/67a1b2c3d4e5f60123456789", {
+      waitUntil: "domcontentloaded",
+    });
+    await xhsDetail.waitForSelector('html[data-ff-active="true"][data-ff-page="detail"]');
+    assert.equal(await getDisplay(xhsDetail, "#exploreFeeds"), "none");
+    assert.notEqual(await getDisplay(xhsDetail, "#noteContainer"), "none");
+    await xhsDetail.close();
 
     // Xiaohongshu /search_result: keeps results & history, hides guess-you-want, hotspots & query-note
     const xhsSearch = await context.newPage();
@@ -827,10 +1056,14 @@ async function runLiveSmoke() {
     }
     await xhsLive.close();
 
-    // 2b. Live Xiaohongshu /browser_extension (clean search home page)
+    // 2b. Live Xiaohongshu zero-jump DNR redirect (/explore -> /browser_extension at network layer, 0 /login bounce, 0 CLS!)
     const xhsClean = await context.newPage();
+    const xhsNavUrls = [];
+    xhsClean.on("framenavigated", (f) => {
+      if (f === xhsClean.mainFrame()) xhsNavUrls.push(f.url());
+    });
     xhsClean.on("pageerror", (e) => smokeErrors.push(`live-xhs-clean: ${e.message}`));
-    await xhsClean.goto("https://www.xiaohongshu.com/browser_extension", {
+    await xhsClean.goto("https://www.xiaohongshu.com/explore", {
       waitUntil: "domcontentloaded",
       timeout: 20000,
     });
@@ -854,7 +1087,15 @@ async function runLiveSmoke() {
         inputFocused: Boolean(input && document.activeElement === input),
       };
     });
-    console.log("LIVE SMOKE Xiaohongshu /browser_extension:", JSON.stringify(xhsCleanInfo));
+    console.log("LIVE SMOKE Xiaohongshu DNR /explore -> /browser_extension:", JSON.stringify({ navs: xhsNavUrls, ...xhsCleanInfo }));
+    assert.ok(
+      xhsCleanInfo.url.startsWith("https://www.xiaohongshu.com/browser_extension"),
+      `Expected network-layer DNR redirect straight to /browser_extension, got ${xhsCleanInfo.url}`
+    );
+    assert.ok(
+      !xhsNavUrls.some((u) => u.includes("/login")),
+      "Network-layer DNR redirect should never bounce through /login or render /explore"
+    );
     assert.equal(xhsCleanInfo.site, "xiaohongshu");
     assert.equal(xhsCleanInfo.page, "clean_search");
     assert.equal(xhsCleanInfo.active, "true");

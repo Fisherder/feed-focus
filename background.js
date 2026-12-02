@@ -17,6 +17,79 @@ const PAUSED_ICONS = {
   128: "icons/icon-off-128.png",
 };
 
+const DNR_RULE_IDS = {
+  XHS_ALLOW_BYPASS: 100,
+  XHS_REDIRECT_CLEAN_SEARCH: 101,
+  YT_REDIRECT_SUBSCRIPTIONS: 102,
+};
+
+async function syncDeclarativeRedirectRules(settings) {
+  if (!chrome.declarativeNetRequest?.updateDynamicRules) return;
+  const effective = settings || (await getStoredSettings());
+  const addRules = [];
+
+  const xhsActive =
+    Boolean(effective.globalEnabled) &&
+    effective.sites?.xiaohongshu?.enabled !== false &&
+    effective.sites?.xiaohongshu?.modules?.clean_search_home === true;
+
+  if (xhsActive) {
+    addRules.push(
+      {
+        id: DNR_RULE_IDS.XHS_ALLOW_BYPASS,
+        priority: 2,
+        action: { type: "allow" },
+        condition: {
+          urlFilter: "||xiaohongshu.com/explore*source=xhs_extension*",
+          resourceTypes: ["main_frame"],
+        },
+      },
+      {
+        id: DNR_RULE_IDS.XHS_REDIRECT_CLEAN_SEARCH,
+        priority: 1,
+        action: {
+          type: "redirect",
+          redirect: { url: "https://www.xiaohongshu.com/browser_extension" },
+        },
+        condition: {
+          regexFilter: "^https?://(www\\.)?xiaohongshu\\.com/(explore/?)?(\\?.*)?$",
+          resourceTypes: ["main_frame"],
+        },
+      }
+    );
+  }
+
+  const ytRedirectActive =
+    Boolean(effective.globalEnabled) &&
+    effective.sites?.youtube?.enabled !== false &&
+    effective.sites?.youtube?.modules?.home_feed === true &&
+    effective.sites?.youtube?.modules?.redirect_home === true;
+
+  if (ytRedirectActive) {
+    addRules.push({
+      id: DNR_RULE_IDS.YT_REDIRECT_SUBSCRIPTIONS,
+      priority: 1,
+      action: {
+        type: "redirect",
+        redirect: { url: "https://www.youtube.com/feed/subscriptions" },
+      },
+      condition: {
+        regexFilter: "^https?://(www\\.)?youtube\\.com/?$",
+        resourceTypes: ["main_frame"],
+      },
+    });
+  }
+
+  try {
+    await chrome.declarativeNetRequest.updateDynamicRules({
+      removeRuleIds: Object.values(DNR_RULE_IDS),
+      addRules,
+    });
+  } catch (err) {
+    console.warn("[FeedFocus] Failed to update declarative redirect rules:", err);
+  }
+}
+
 async function getStoredSettings() {
   const { merged } = await FeedFocusConfig.readSettingsFromStorage();
   return merged;
@@ -82,12 +155,12 @@ async function syncActionState(settings) {
 
 chrome.runtime.onInstalled.addListener(async () => {
   const settings = await ensureInitialized();
-  await syncActionState(settings);
+  await Promise.all([syncActionState(settings), syncDeclarativeRedirectRules(settings)]);
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   const settings = await ensureInitialized();
-  await syncActionState(settings);
+  await Promise.all([syncActionState(settings), syncDeclarativeRedirectRules(settings)]);
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -96,6 +169,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     changes[FeedFocusConfig.STORAGE_KEY].newValue
   );
   syncActionState(nextSettings);
+  syncDeclarativeRedirectRules(nextSettings);
 });
 
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
@@ -140,4 +214,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
-ensureInitialized().then(syncActionState);
+ensureInitialized().then((settings) =>
+  Promise.all([syncActionState(settings), syncDeclarativeRedirectRules(settings)])
+);
