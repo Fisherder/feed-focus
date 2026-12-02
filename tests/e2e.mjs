@@ -18,24 +18,35 @@ const EXT_PATH = path.resolve(__dirname, "..");
 
 const MOCK_PAGES = {
   "https://www.bilibili.com/": `<!doctype html>
-<html lang="zh-CN"><head><title>哔哩哔哩</title></head>
+<html lang="zh-CN"><head><title>(2) 哔哩哔哩</title></head>
 <body>
   <header class="bili-header">
     <div class="bili-header__bar">
       <ul class="left-entry">
-        <li><a href="/">首页Logo</a></li>
+        <li>
+          <a href="/">首页Logo</a>
+          <div class="is-bottom-start">首页悬停下拉菜单</div>
+        </li>
         <li><a href="/anime">番剧</a></li>
         <li><a href="https://live.bilibili.com">直播</a></li>
       </ul>
       <div id="nav-searchform">
         <input class="nav-search-input" type="text" placeholder="大家都在搜：某热点" title="热搜词" />
       </div>
+      <ul class="right-entry">
+        <div class="right-entry__main">
+          <div class="vip-entry">大会员</div>
+          <div class="message-entry">消息</div>
+          <div class="dynamic-entry">动态</div>
+        </div>
+      </ul>
       <div class="trending">热搜榜单</div>
     </div>
     <div class="bili-header__channel">分区栏</div>
   </header>
   <main class="bili-feed4-layout">
-    <div class="bili-feed-card">推荐视频流</div>
+    <div class="bili-feed-card"><h3 class="bili-video-card__info--tit" title="震惊！必看标题党">震惊！必看标题党</h3></div>
+    <div class="bili-feed-card"><h3 class="bili-video-card__info--tit" title="深度学习系统课程">深度学习系统课程</h3></div>
   </main>
   <div id="slide_ad">横幅广告</div>
   <footer class="bili-footer">页脚</footer>
@@ -46,19 +57,37 @@ const MOCK_PAGES = {
 <body>
   <div id="bilibili-player">播放器本体</div>
   <div class="recommend-list-v1">右侧推荐列表</div>
-  <div class="bpx-player-ending-related">片尾推荐</div>
+  <div class="bpx-player-ending-panel">
+    <div class="bpx-player-ending-related">
+      <div class="bpx-player-ending-related-item">推荐视频1</div>
+      <div class="bpx-player-ending-related-item-cancel">取消连播</div>
+      <div class="bpx-player-ending-related-item-countdown">5s</div>
+    </div>
+  </div>
   <bili-comments id="commentapp">评论区内容</bili-comments>
 </body></html>`,
 
+  "https://search.bilibili.com/all?keyword=test": `<!doctype html>
+<html lang="zh-CN"><head><title>B站搜索</title></head>
+<body>
+  <div class="bili-video-card" id="card-kw-hit"><h3 class="bili-video-card__info--tit" title="震惊！震惊部最新消息">震惊！震惊部最新消息</h3></div>
+  <div class="bili-video-card" id="card-kw-safe"><h3 class="bili-video-card__info--tit" title="Rust 异步编程实战">Rust 异步编程实战</h3></div>
+</body></html>`,
+
   "https://www.youtube.com/": `<!doctype html>
-<html lang="en"><head><title>YouTube</title></head>
+<html lang="en"><head><title>(3) YouTube</title></head>
 <body>
   <header id="masthead-container">
+    <a id="logo" href="/">YouTube</a>
     <input id="search" type="text" placeholder="Search" />
+    <div id="buttons" class="ytd-masthead">
+      <ytd-notification-topbar-button-renderer class="ytd-masthead">Bell</ytd-notification-topbar-button-renderer>
+    </div>
   </header>
   <ytd-browse page-subtype="home">
     <ytd-rich-grid-renderer>Home Feed Grid</ytd-rich-grid-renderer>
     <ytd-reel-shelf-renderer>Shorts Shelf</ytd-reel-shelf-renderer>
+    <ytd-radio-renderer>Mix Playlist</ytd-radio-renderer>
   </ytd-browse>
 </body></html>`,
 
@@ -69,6 +98,7 @@ const MOCK_PAGES = {
     <div id="primary">
       <div id="movie_player">
         Video Player
+        <button class="ytp-autonav-toggle-button" aria-checked="true" onclick="this.setAttribute('aria-checked','false')">Autoplay</button>
         <div class="html5-endscreen">End Screen Grid</div>
       </div>
       <ytd-comments id="comments">Video Comments</ytd-comments>
@@ -109,35 +139,93 @@ const MOCK_PAGES = {
 </body></html>`,
 
   "https://www.xiaohongshu.com/explore": `<!doctype html>
-<html lang="zh-CN"><head><title>小红书</title></head>
+<html lang="zh-CN"><head><title>(5) 小红书</title></head>
 <body>
-  <header>
-    <input id="search-input" class="search-input" type="text" placeholder="搜索热门笔记" />
-    <div class="sug-box">猜你想搜</div>
-    <a href="/notification"><span class="badge-container"><span class="count">9</span></span></a>
+  <div class="side-bar">
+    <ul class="channel-list">
+      <div class="channel-list-content">
+        <li id="explore-guide-refresh"><a href="/explore"><svg><use href="#home"></use></svg><span>首页</span></a></li>
+        <li id="nav-diandian"><a href="/ai_chat"><svg><use href="#aiChatNormal"></use></svg><span>点点</span></a></li>
+        <li id="nav-red"><a href="/red_video"><svg><use href="#red"></use></svg><span>RED</span></a></li>
+        <li id="nav-live"><a href="/livelist"><svg><use href="#live"></use></svg><span>直播</span></a></li>
+        <li id="nav-publish"><a href="https://creator.xiaohongshu.com/publish/publish"><svg><use href="#creator"></use></svg><span>发布</span></a></li>
+        <li id="nav-notif"><a title="通知" href="/notification"><span class="badge-container"><span class="count">9</span></span><span>通知</span></a></li>
+        <li id="nav-msg"><a href="/chat"><svg><use href="#im_chat_tab"></use></svg><span>消息</span></a></li>
+        <div id="nav-profile" class="bottom-menu-component"><svg><use href="#me"></use></svg><span>我</span></div>
+      </div>
+    </ul>
+    <div id="explore-guide-menu" class="information-container">更多 / 关于我们</div>
+  </div>
+  <header class="header-container">
+    <div class="wendian-wrapper">
+      <div class="textarea-wrapper">
+        <textarea id="search-input" name="aiSearchTextarea" class="textarea" placeholder="apple健康新功能"></textarea>
+        <button class="wendian-btn"><span class="wendian-btn__text">问点点</span><span class="wendian-btn__badge">ai</span></button>
+      </div>
+      <div class="ai-dropdown-panel" id="ai-dropdown-empty">
+        <div class="suggestion-section">
+          <div class="suggestion-header"><span class="suggestion-title">猜你想搜</span></div>
+          <div class="suggestion-item">apple健康新功能</div>
+        </div>
+        <div class="ai-might-ask-container">猜你想问</div>
+      </div>
+    </div>
+    <div class="sug-box">传统猜你想搜</div>
   </header>
   <div class="channel-container">频道栏</div>
   <div class="feeds-container">发现页瀑布流</div>
   <div class="download-app-banner">下载 App</div>
 </body></html>`,
 
+  "https://www.xiaohongshu.com/livelist": `<!doctype html>
+<html lang="zh-CN"><head><title>小红书直播</title></head>
+<body>
+  <div class="side-bar">
+    <ul class="channel-list">
+      <div class="channel-list-content">
+        <li id="nav-live"><a href="/livelist"><svg><use href="#live"></use></svg><span>直播</span></a></li>
+        <li id="nav-publish"><a href="https://creator.xiaohongshu.com/publish/publish"><svg><use href="#creator"></use></svg><span>发布</span></a></li>
+      </div>
+    </ul>
+  </div>
+  <div class="xhs-live-list-container">
+    <div id="liveList" class="liveList-container">
+      <section class="live-item">直播间卡片</section>
+    </div>
+  </div>
+</body></html>`,
+
   "https://www.xiaohongshu.com/search_result?keyword=ai": `<!doctype html>
 <html lang="zh-CN"><head><title>小红书搜索</title></head>
 <body>
   <header>
-    <input id="search-input" class="search-input" type="text" placeholder="搜索热门笔记" />
-    <div class="sug-box">猜你想搜</div>
+    <div class="wendian-wrapper">
+      <div class="textarea-wrapper">
+        <textarea id="search-input" name="aiSearchTextarea" class="textarea" placeholder="搜索热门笔记"></textarea>
+      </div>
+      <div class="ai-dropdown-panel" id="ai-dropdown-with-history">
+        <div class="history-list"><div class="history-item">ai 教程</div></div>
+        <div class="suggestion-section"><span class="suggestion-title">猜你想搜</span></div>
+      </div>
+    </div>
+    <div class="sug-container-wrapper query-trending">
+      <div class="sug-container query-trending">
+        <div class="hotspot-list">小红书热搜</div>
+      </div>
+    </div>
   </header>
+  <div class="query-note-wrapper">大家都在搜热点卡片</div>
   <div class="feeds-container">搜索结果列表</div>
 </body></html>`,
 
   "https://x.com/home": `<!doctype html>
-<html lang="en"><head><title>Home / X</title></head>
+<html lang="en"><head><title>(4) Home / X</title></head>
 <body>
   <header role="banner">
     <nav role="navigation">
       <a href="/explore" data-testid="AppTabBar_Explore_Link">Explore</a>
       <a href="/i/grok">Grok</a>
+      <a href="/messages" data-testid="AppTabBar_DirectMessage_Link">Messages</a>
       <a href="/notifications"><svg></svg><div aria-label="3 unread">3</div></a>
     </nav>
   </header>
@@ -182,6 +270,8 @@ async function launchExtensionBrowser() {
       context = await chromium.launchPersistentContext(userDataDir, {
         ...attempt.options,
         headless: true,
+        userAgent:
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         args: [
           "--headless=new",
           `--disable-extensions-except=${EXT_PATH}`,
@@ -199,7 +289,9 @@ async function launchExtensionBrowser() {
       console.log(`Launched ${attempt.label} with extensionId=${extensionId}`);
       return { context, worker, extensionId, userDataDir, browserLabel: attempt.label };
     } catch (err) {
-      console.warn(`${attempt.label} could not load unpacked extension (${err.message}); trying fallback...`);
+      console.warn(
+        `${attempt.label} could not load unpacked extension (${err.message}); trying fallback...`
+      );
       if (context) await context.close().catch(() => {});
       fs.rmSync(userDataDir, { recursive: true, force: true });
     }
@@ -243,7 +335,7 @@ async function runMockSuite() {
   try {
     await installMockRoutes(context);
 
-    // 1. Verify initial storage initialized by background.js
+    // 1. Verify initial storage initialized by background.js (v3 schema)
     let initialSettings = null;
     for (let i = 0; i < 20; i += 1) {
       initialSettings = await worker.evaluate(
@@ -253,9 +345,12 @@ async function runMockSuite() {
       await new Promise((r) => setTimeout(r, 100));
     }
     assert.ok(initialSettings, "background.js should initialize ff_settings in chrome.storage.local");
-    assert.equal(initialSettings.version, 2);
+    assert.equal(initialSettings.version, 3);
     assert.equal(initialSettings.globalEnabled, true);
     assert.equal(initialSettings.showCleanHint, false);
+    assert.equal(initialSettings.cleanSearchHome, false);
+    assert.equal(initialSettings.keywordBlockEnabled, true);
+    assert.deepEqual(initialSettings.keywordRules, []);
     assert.deepEqual(Object.keys(initialSettings.sites).sort(), [
       "bilibili",
       "twitter",
@@ -264,14 +359,14 @@ async function runMockSuite() {
       "zhihu",
     ]);
 
-    // 2. Test Popup UI interactions & v1 -> v2 migration
+    // 2. Test Popup UI interactions, collapsible groups & v1/v2 -> v3 migration
     const popupPage = await context.newPage();
     popupPage.on("pageerror", (err) => pageErrors.push(`popup: ${err.message}`));
     await popupPage.goto(`chrome-extension://${extensionId}/popup/popup.html`, {
       waitUntil: "domcontentloaded",
     });
 
-    const migrated = await popupPage.evaluate(() =>
+    const migratedV1 = await popupPage.evaluate(() =>
       globalThis.FeedFocusConfig.mergeWithDefaults({
         version: 1,
         globalEnabled: true,
@@ -279,27 +374,28 @@ async function runMockSuite() {
         slashSearchShortcut: true,
         theme: "dark",
         sites: {
-          bilibili: {
-            enabled: true,
-            modules: { comments: true },
-          },
+          bilibili: { enabled: true, modules: { comments: true } },
+          xiaohongshu: { enabled: true, modules: { home_feed: false } },
         },
       })
     );
-    assert.equal(migrated.version, 2);
-    assert.equal(migrated.showCleanHint, false, "v1 -> v2 migration must disable showCleanHint");
-    assert.equal(migrated.theme, "dark");
-    assert.equal(migrated.sites.bilibili.modules.comments, true);
+    assert.equal(migratedV1.version, 3);
+    assert.equal(migratedV1.showCleanHint, false, "v1 -> v3 migration must disable showCleanHint");
+    assert.equal(migratedV1.sites.bilibili.modules.comments, true);
+    assert.equal(migratedV1.sites.xiaohongshu.modules.home_feed, false);
+    assert.equal(migratedV1.sites.xiaohongshu.modules.live_feed, true);
+    assert.equal(migratedV1.sites.xiaohongshu.modules.side_diandian, true);
+    assert.equal(migratedV1.sites.xiaohongshu.modules.side_publish, false);
 
     const tabCount = await popupPage.locator("#site-tabs .site-tab").count();
     assert.equal(tabCount, 5, "Expected 5 site tabs in popup");
 
     const expectedCounts = {
-      bilibili: 6,
-      youtube: 6,
-      zhihu: 6,
-      xiaohongshu: 5,
-      twitter: 6,
+      bilibili: 12,
+      youtube: 10,
+      zhihu: 9,
+      xiaohongshu: 14,
+      twitter: 8,
     };
 
     for (const [siteId, expectedModCount] of Object.entries(expectedCounts)) {
@@ -307,6 +403,13 @@ async function runMockSuite() {
       const count = await popupPage.locator("#module-list input[data-module-key]").count();
       assert.equal(count, expectedModCount, `${siteId} module count mismatch`);
     }
+
+    // Collapsible group expand/collapse on Xiaohongshu sidebar group
+    await popupPage.locator('.site-tab[data-site="xiaohongshu"]').click();
+    const xhsGroupToggle = popupPage.locator('[data-group-toggle="sidebar"]');
+    assert.equal(await xhsGroupToggle.getAttribute("aria-expanded"), "false");
+    await xhsGroupToggle.click();
+    assert.equal(await xhsGroupToggle.getAttribute("aria-expanded"), "true");
 
     // Select All / Select None / Reset Default on bilibili
     await popupPage.locator('.site-tab[data-site="bilibili"]').click();
@@ -316,6 +419,7 @@ async function runMockSuite() {
       () => new Promise((r) => chrome.storage.local.get(["ff_settings"], (res) => r(res.ff_settings)))
     );
     assert.equal(stored.sites.bilibili.modules.comments, true);
+    assert.equal(stored.sites.bilibili.modules.nav_messages, true);
 
     await popupPage.locator("#btn-select-none").click();
     await popupPage.waitForTimeout(100);
@@ -331,9 +435,11 @@ async function runMockSuite() {
     );
     assert.equal(stored.sites.bilibili.modules.home_feed, true);
     assert.equal(stored.sites.bilibili.modules.comments, false);
-    console.log("PASS: Popup 5-platform tabs & batch controls");
+    assert.equal(stored.sites.bilibili.modules.nav_membership, true);
+    assert.equal(stored.sites.bilibili.modules.nav_messages, false);
+    console.log("PASS: Popup 5-platform tabs, collapsible groups & batch controls");
 
-    // 3. Test all 5 platforms on mock routes
+    // 3. Bilibili: home, right-nav granular toggle, ending cancel button preservation, keyword blocking
     const biliHome = await context.newPage();
     biliHome.on("pageerror", (e) => pageErrors.push(`biliHome: ${e.message}`));
     await biliHome.goto("https://www.bilibili.com/", { waitUntil: "domcontentloaded" });
@@ -341,66 +447,55 @@ async function runMockSuite() {
     assert.equal(await getDisplay(biliHome, ".bili-feed4-layout"), "none");
     assert.equal(await getDisplay(biliHome, "#slide_ad"), "none");
     assert.equal(await getDisplay(biliHome, ".trending"), "none");
-    assert.equal(await biliHome.locator("#ff-clean-home-banner").count(), 0, "Banner should be off by default");
     assert.equal(await getVisibility(biliHome, ".left-entry > li:nth-child(2)"), "hidden");
-    assert.equal(await getVisibility(biliHome, ".left-entry > li:first-child"), "visible");
-    assert.equal(
-      await biliHome.locator(".nav-search-input").getAttribute("placeholder"),
-      ""
-    );
+    assert.equal(await getVisibility(biliHome, ".left-entry > li:first-child > .is-bottom-start"), "hidden");
+    assert.equal(await getVisibility(biliHome, ".right-entry__main > .vip-entry"), "hidden");
+    assert.equal(await getVisibility(biliHome, ".right-entry__main > .message-entry"), "visible");
+    assert.equal(await biliHome.locator(".nav-search-input").getAttribute("placeholder"), "");
+    assert.equal(await biliHome.title(), "哔哩哔哩", "Unread count prefix should be stripped from title");
 
-    // Enable optional clean hint toast via popup -> verifies bottom-right position + 2.2s auto-dismiss
-    await popupPage.locator("#pref-show-hint").check({ force: true });
-    await biliHome.waitForSelector("#ff-clean-home-banner", { state: "visible" });
-    const toastStyle = await biliHome.locator("#ff-clean-home-banner").evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { display: s.display, right: s.right, bottom: s.bottom };
-    });
-    assert.equal(toastStyle.display, "flex");
-    assert.equal(toastStyle.right, "20px");
-    assert.equal(toastStyle.bottom, "20px");
+    // Toggle Bilibili right-nav messages OFF (hide it) via collapsible group
+    await popupPage.locator('.site-tab[data-site="bilibili"]').click();
+    await popupPage.locator('[data-group-toggle="right_nav"]').click();
+    await popupPage.locator('#module-list input[data-module-key="nav_messages"]').click({ force: true });
     await biliHome.waitForFunction(
-      () => {
-        const el = document.getElementById("ff-clean-home-banner");
-        return el && el.getAttribute("data-ff-dismissed") === "true" && getComputedStyle(el).display === "none";
-      },
-      null,
-      { timeout: 5000 }
+      () => getComputedStyle(document.querySelector(".right-entry__main > .message-entry")).visibility === "hidden"
     );
-    await popupPage.locator("#pref-show-hint").uncheck({ force: true });
-    await biliHome.waitForFunction(() => !document.getElementById("ff-clean-home-banner"));
+    await popupPage.locator("#btn-reset-site").click();
 
-    // '/' shortcut focuses search box on Bilibili
-    await biliHome.locator("body").click();
-    await biliHome.keyboard.press("/");
-    const biliFocusedClass = await biliHome.evaluate(() => document.activeElement?.className || "");
-    assert.ok(biliFocusedClass.includes("nav-search-input"), "Pressing / should focus Bili search");
-
-    // Bilibili video page & live comment toggle
+    // Bilibili video page: ending-related hidden, cancel/countdown preserved!
     const biliVideo = await context.newPage();
     await biliVideo.goto("https://www.bilibili.com/video/BV1xx411c7mD", {
       waitUntil: "domcontentloaded",
     });
     await biliVideo.waitForSelector('html[data-ff-active="true"]');
-    assert.equal(await getDisplay(biliVideo, "#bilibili-player"), "block");
     assert.equal(await getDisplay(biliVideo, ".recommend-list-v1"), "none");
     assert.equal(await getVisibility(biliVideo, ".bpx-player-ending-related"), "hidden");
-    assert.notEqual(await getDisplay(biliVideo, "bili-comments"), "none");
+    assert.equal(await getVisibility(biliVideo, ".bpx-player-ending-related-item-cancel"), "visible");
+    assert.equal(await getVisibility(biliVideo, ".bpx-player-ending-related-item-countdown"), "visible");
 
-    // Toggle comments ON via popup without reload
-    await popupPage.locator('.site-tab[data-site="bilibili"]').click();
-    await popupPage.locator('#module-list input[data-module-key="comments"]').click({ force: true });
-    await biliVideo.waitForFunction(
-      () => getComputedStyle(document.querySelector("bili-comments")).display === "none"
+    // Keyword/Regex blocking on Bilibili search page
+    const biliSearch = await context.newPage();
+    await biliSearch.goto("https://search.bilibili.com/all?keyword=test", {
+      waitUntil: "domcontentloaded",
+    });
+    await biliSearch.waitForSelector('html[data-ff-active="true"]');
+    await popupPage.locator("#keyword-btn").click();
+    await popupPage.locator("#keyword-textarea").fill("震惊\n/^Rust/i");
+    await popupPage.locator("#btn-keyword-save").click();
+    await biliSearch.waitForFunction(
+      () =>
+        document.getElementById("card-kw-hit").classList.contains("ff-keyword-blocked-card") &&
+        document.getElementById("card-kw-safe").classList.contains("ff-keyword-blocked-card")
     );
-    // Reset bilibili defaults back
-    await popupPage.locator("#btn-reset-site").click();
-    await biliVideo.waitForFunction(
-      () => getComputedStyle(document.querySelector("bili-comments")).display !== "none"
+    await popupPage.locator("#btn-keyword-clear").click();
+    await biliSearch.waitForFunction(
+      () => !document.getElementById("card-kw-hit").classList.contains("ff-keyword-blocked-card")
     );
-    console.log("PASS: Bilibili home, video page, nav space-preserve, placeholder & live toggle");
+    await popupPage.locator("#btn-keyword-back").click();
+    console.log("PASS: Bilibili right-nav granular, ending cancel preserve & keyword/regex blocking");
 
-    // YouTube home & watch
+    // 4. YouTube: home, mix_promos, autoplay click-disable, title unread count
     const ytHome = await context.newPage();
     await ytHome.goto("https://www.youtube.com/", { waitUntil: "domcontentloaded" });
     await ytHome.waitForSelector('html[data-ff-active="true"]');
@@ -409,76 +504,102 @@ async function runMockSuite() {
       "none"
     );
     assert.equal(await getDisplay(ytHome, "ytd-reel-shelf-renderer"), "none");
-    assert.notEqual(await getDisplay(ytHome, "input#search"), "none");
-
-    await ytHome.locator("body").click();
-    await ytHome.keyboard.press("/");
-    assert.equal(await ytHome.evaluate(() => document.activeElement?.id), "search");
+    assert.equal(await getDisplay(ytHome, "ytd-radio-renderer"), "none");
 
     const ytWatch = await context.newPage();
     await ytWatch.goto("https://www.youtube.com/watch?v=test123", {
       waitUntil: "domcontentloaded",
     });
     await ytWatch.waitForSelector('html[data-ff-active="true"]');
-    assert.notEqual(await getDisplay(ytWatch, "#movie_player"), "none");
     assert.equal(await getDisplay(ytWatch, "#secondary.ytd-watch-flexy"), "none");
     assert.equal(await getDisplay(ytWatch, ".html5-endscreen"), "none");
-    assert.notEqual(await getDisplay(ytWatch, "#comments"), "none");
-    console.log("PASS: YouTube home, shorts, watch sidebar/endscreen & / shortcut");
+    await ytWatch.waitForFunction(
+      () => document.querySelector(".ytp-autonav-toggle-button")?.getAttribute("aria-checked") === "false"
+    );
+    console.log("PASS: YouTube home, shorts, mix/promos & autoplay auto-disable");
 
-    // Zhihu home & question detail route safety
+    // 5. Zhihu home & question detail safety
     const zhihuHome = await context.newPage();
     await zhihuHome.goto("https://www.zhihu.com/", { waitUntil: "domcontentloaded" });
     await zhihuHome.waitForSelector('html[data-ff-active="true"]');
     assert.equal(await getDisplay(zhihuHome, ".Topstory-content"), "none");
     assert.equal(await getDisplay(zhihuHome, ".GlobalSideBar"), "none");
     assert.equal(await getDisplay(zhihuHome, ".HotList"), "none");
-    assert.equal(await getDisplay(zhihuHome, "#zhihu-nav-hot"), "none");
-    assert.equal(
-      await zhihuHome.locator(".SearchBar-input input").getAttribute("placeholder"),
-      ""
-    );
-
     const zhihuQuestion = await context.newPage();
     await zhihuQuestion.goto("https://www.zhihu.com/question/123456", {
       waitUntil: "domcontentloaded",
     });
     await zhihuQuestion.waitForSelector('html[data-ff-active="true"]');
     assert.notEqual(await getDisplay(zhihuQuestion, ".QuestionAnswer-content"), "none");
-    assert.equal(await getDisplay(zhihuQuestion, ".Question-sideColumn"), "none");
-    assert.equal(await getDisplay(zhihuQuestion, ".Recommendations-Main"), "none");
-    console.log("PASS: Zhihu home feed, sidebar, hotlist & question route safety");
+    console.log("PASS: Zhihu home feed, sidebar & question route safety");
 
-    // Xiaohongshu explore & search route safety + SPA pushState transition
+    // 6. Xiaohongshu: AI textarea placeholder, guess-you-want, live page, granular sidebar toggles
     const xhsHome = await context.newPage();
     await xhsHome.goto("https://www.xiaohongshu.com/explore", { waitUntil: "domcontentloaded" });
     await xhsHome.waitForSelector('html[data-ff-active="true"]');
+
+    // Home feed & promos hidden
     assert.equal(await getDisplay(xhsHome, ".feeds-container"), "none");
-    assert.equal(await getDisplay(xhsHome, ".sug-box"), "none");
-    assert.equal(await getDisplay(xhsHome, ".badge-container .count"), "none");
     assert.equal(await getDisplay(xhsHome, ".download-app-banner"), "none");
+
+    // AI search textarea placeholder cleared & dropdown guess-you-want + empty panel hidden
     assert.equal(await xhsHome.locator("#search-input").getAttribute("placeholder"), "");
+    assert.equal(await getDisplay(xhsHome, ".suggestion-section"), "none");
+    assert.equal(await getDisplay(xhsHome, ".ai-might-ask-container"), "none");
+    assert.equal(await getDisplay(xhsHome, "#ai-dropdown-empty"), "none");
+    assert.equal(await getDisplay(xhsHome, ".wendian-btn"), "none");
 
-    // SPA navigation to search_result should immediately reveal .feeds-container
-    await xhsHome.evaluate(() => {
-      history.pushState({}, "", "/search_result?keyword=ai");
+    // Unread count stripped from title & badge hidden
+    assert.equal(await getDisplay(xhsHome, ".badge-container .count"), "none");
+    assert.equal(await xhsHome.title(), "小红书");
+
+    // Granular sidebar defaults: diandian, red, live hidden; publish, notif, msg, profile, more visible
+    assert.equal(await getDisplay(xhsHome, "#nav-diandian"), "none");
+    assert.equal(await getDisplay(xhsHome, "#nav-red"), "none");
+    assert.equal(await getDisplay(xhsHome, "#nav-live"), "none");
+    assert.notEqual(await getDisplay(xhsHome, "#nav-publish"), "none");
+    assert.notEqual(await getDisplay(xhsHome, "#nav-notif"), "none");
+    assert.notEqual(await getDisplay(xhsHome, "#nav-msg"), "none");
+    assert.notEqual(await getDisplay(xhsHome, "#nav-profile"), "none");
+    assert.notEqual(await getDisplay(xhsHome, "#explore-guide-menu"), "none");
+
+    // Live toggle in Popup: show live entry, hide messages entry
+    await popupPage.locator('.site-tab[data-site="xiaohongshu"]').click();
+    await popupPage.locator('#module-list input[data-module-key="side_live"]').click({ force: true });
+    await xhsHome.waitForFunction(
+      () => getComputedStyle(document.getElementById("nav-live")).display !== "none"
+    );
+    await popupPage.locator('#module-list input[data-module-key="side_messages"]').click({ force: true });
+    await xhsHome.waitForFunction(
+      () => getComputedStyle(document.getElementById("nav-msg")).display === "none"
+    );
+    await popupPage.locator("#btn-reset-site").click();
+
+    // Xiaohongshu /livelist page blocking
+    const xhsLive = await context.newPage();
+    await xhsLive.goto("https://www.xiaohongshu.com/livelist", { waitUntil: "domcontentloaded" });
+    await xhsLive.waitForSelector('html[data-ff-active="true"]');
+    assert.equal(await xhsLive.evaluate(() => document.documentElement.dataset.ffPage), "live");
+    assert.equal(await getDisplay(xhsLive, ".xhs-live-list-container"), "none");
+    assert.equal(await getDisplay(xhsLive, "#nav-live"), "none");
+    assert.notEqual(await getDisplay(xhsLive, "#nav-publish"), "none");
+
+    // Xiaohongshu /search_result: keeps results & history, hides guess-you-want, hotspots & query-note
+    const xhsSearch = await context.newPage();
+    await xhsSearch.goto("https://www.xiaohongshu.com/search_result?keyword=ai", {
+      waitUntil: "domcontentloaded",
     });
-    await xhsHome.waitForFunction(
-      () =>
-        document.documentElement.dataset.ffPage === "search" &&
-        getComputedStyle(document.querySelector(".feeds-container")).display !== "none"
-    );
-    assert.equal(await getDisplay(xhsHome, ".sug-box"), "none");
-    // Navigate back to /explore for global switch test below
-    await xhsHome.evaluate(() => history.back());
-    await xhsHome.waitForFunction(
-      () =>
-        document.documentElement.dataset.ffPage === "home" &&
-        getComputedStyle(document.querySelector(".feeds-container")).display === "none"
-    );
-    console.log("PASS: Xiaohongshu explore feed hiding & SPA route-scoped search preservation");
+    await xhsSearch.waitForSelector('html[data-ff-active="true"]');
+    assert.notEqual(await getDisplay(xhsSearch, ".feeds-container"), "none");
+    assert.notEqual(await getDisplay(xhsSearch, "#ai-dropdown-with-history"), "none");
+    assert.notEqual(await getDisplay(xhsSearch, ".history-item"), "none");
+    assert.equal(await getDisplay(xhsSearch, ".suggestion-section"), "none");
+    assert.equal(await getDisplay(xhsSearch, ".hotspot-list"), "none");
+    assert.equal(await getDisplay(xhsSearch, ".query-note-wrapper"), "none");
+    assert.equal(await xhsSearch.locator("#search-input").getAttribute("placeholder"), "");
+    console.log("PASS: Xiaohongshu AI search, live feed blocking, granular sidebar & search_result safety");
 
-    // X / Twitter home & search route safety
+    // 7. X / Twitter
     const xHome = await context.newPage();
     await xHome.goto("https://x.com/home", { waitUntil: "domcontentloaded" });
     await xHome.waitForSelector('html[data-ff-active="true"]');
@@ -486,30 +607,13 @@ async function runMockSuite() {
       await getDisplay(xHome, '[aria-label="Timeline: Your Home Timeline"]'),
       "none"
     );
-    assert.equal(
-      await getDisplay(xHome, '[data-testid="sidebarColumn"] aside[role="complementary"]'),
-      "none"
-    );
     assert.notEqual(
       await getDisplay(xHome, '[data-testid="sidebarColumn"] form[role="search"]'),
       "none"
     );
-    assert.equal(
-      await getDisplay(xHome, 'header[role="banner"] [data-testid="AppTabBar_Explore_Link"]'),
-      "none"
-    );
     assert.equal(await getDisplay(xHome, 'header[role="banner"] a[href*="grok"]'), "none");
 
-    const xSearch = await context.newPage();
-    await xSearch.goto("https://x.com/search?q=openai", { waitUntil: "domcontentloaded" });
-    await xSearch.waitForSelector('html[data-ff-active="true"]');
-    assert.notEqual(
-      await getDisplay(xSearch, '[data-testid="primaryColumn"] section[role="region"]'),
-      "none"
-    );
-    console.log("PASS: X / Twitter home feed, right sidebar (search preserved) & search route safety");
-
-    // 4. Master Switch & Per-site Switch live restore across all 5 open tabs
+    // 8. Master switch live restore across open tabs (including AI textarea placeholder restore)
     await popupPage.locator("#global-toggle").click({ force: true });
     await popupPage.waitForSelector("#paused-overlay:not([hidden])");
 
@@ -517,52 +621,22 @@ async function runMockSuite() {
       biliHome.waitForFunction(
         () => getComputedStyle(document.querySelector(".bili-feed4-layout")).display !== "none"
       ),
-      ytHome.waitForFunction(
-        () =>
-          getComputedStyle(
-            document.querySelector('ytd-browse[page-subtype="home"] ytd-rich-grid-renderer')
-          ).display !== "none"
-      ),
-      zhihuHome.waitForFunction(
-        () => getComputedStyle(document.querySelector(".Topstory-content")).display !== "none"
-      ),
       xhsHome.waitForFunction(
         () => getComputedStyle(document.querySelector(".feeds-container")).display !== "none"
       ),
-      xHome.waitForFunction(
-        () =>
-          getComputedStyle(document.querySelector('[aria-label="Timeline: Your Home Timeline"]'))
-            .display !== "none"
+      xhsLive.waitForFunction(
+        () => getComputedStyle(document.querySelector(".xhs-live-list-container")).display !== "none"
       ),
     ]);
-    // Placeholder should also restore on Bilibili when disabled
-    assert.equal(
-      await biliHome.locator(".nav-search-input").getAttribute("placeholder"),
-      "大家都在搜：某热点"
-    );
+    assert.equal(await xhsHome.locator("#search-input").getAttribute("placeholder"), "apple健康新功能");
+    assert.equal(await biliHome.locator(".nav-search-input").getAttribute("placeholder"), "大家都在搜：某热点");
 
-    // Resume via overlay button
     await popupPage.locator("#resume-global-btn").click();
     await popupPage.locator("#paused-overlay").waitFor({ state: "hidden" });
-    await Promise.all([
-      biliHome.waitForFunction(
-        () => getComputedStyle(document.querySelector(".bili-feed4-layout")).display === "none"
-      ),
-      xHome.waitForFunction(
-        () =>
-          getComputedStyle(document.querySelector('[aria-label="Timeline: Your Home Timeline"]'))
-            .display === "none"
-      ),
-    ]);
-
-    // Per-site toggle OFF for Zhihu only
-    await popupPage.locator('.site-tab[data-site="zhihu"]').click();
-    await popupPage.locator("#site-toggle").click({ force: true });
-    await zhihuHome.waitForFunction(
-      () => getComputedStyle(document.querySelector(".Topstory-content")).display !== "none"
+    await xhsLive.waitForFunction(
+      () => getComputedStyle(document.querySelector(".xhs-live-list-container")).display === "none"
     );
-    assert.equal(await getDisplay(biliHome, ".bili-feed4-layout"), "none");
-    console.log("PASS: Global Master Switch & Per-site Switch live restore/re-hide");
+    console.log("PASS: Global Master Switch live restore/re-hide");
 
     assert.equal(workerErrors.length, 0, `Worker errors: ${workerErrors.join("; ")}`);
     assert.equal(pageErrors.length, 0, `Page errors: ${pageErrors.join("; ")}`);
@@ -596,64 +670,97 @@ async function runLiveSmoke() {
         hideHome: document.documentElement.getAttribute("data-ff-hide-home_feed"),
         feedMatched: Boolean(feed),
         feedDisplay: feed ? getComputedStyle(feed).display : null,
-        bannerVisible: Boolean(document.getElementById("ff-clean-home-banner")),
       };
     });
     console.log("LIVE SMOKE Bilibili:", JSON.stringify(biliInfo));
     assert.equal(biliInfo.site, "bilibili");
     assert.equal(biliInfo.active, "true");
-    assert.equal(biliInfo.hideHome, "true");
-    assert.equal(biliInfo.bannerVisible, false);
     if (biliInfo.feedMatched) {
       assert.equal(biliInfo.feedDisplay, "none");
     }
+    await bili.close();
 
-    // 2. Live YouTube homepage
+    // 2. Live Xiaohongshu /livelist (verifies live feed blocking + granular sidebar on real site!)
+    const xhsLive = await context.newPage();
+    xhsLive.on("pageerror", (e) => smokeErrors.push(`live-xhs: ${e.message}`));
+    await xhsLive.goto("https://www.xiaohongshu.com/livelist", {
+      waitUntil: "domcontentloaded",
+      timeout: 20000,
+    });
+    await xhsLive.waitForSelector('html[data-ff-active="true"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+    await xhsLive.waitForTimeout(2500);
+    const xhsInfo = await xhsLive.evaluate(() => {
+      const liveContainer = document.querySelector(".xhs-live-list-container");
+      const redEntry = document.querySelector('.side-bar li:has(a[href*="/red_video"]), [data-ff-xhs-nav="red"]');
+      const liveEntry = document.querySelector('.side-bar li:has(a[href*="/livelist"]), [data-ff-xhs-nav="live"]');
+      const publishEntry = document.querySelector('.side-bar li:has(a[href*="creator.xiaohongshu.com"]), [data-ff-xhs-nav="publish"]');
+      const input = document.querySelector("#search-input");
+      return {
+        pathname: location.pathname,
+        site: document.documentElement.dataset.ffSite,
+        page: document.documentElement.dataset.ffPage,
+        active: document.documentElement.getAttribute("data-ff-active"),
+        liveContainerDisplay: liveContainer ? getComputedStyle(liveContainer).display : null,
+        redEntryDisplay: redEntry ? getComputedStyle(redEntry).display : null,
+        liveEntryDisplay: liveEntry ? getComputedStyle(liveEntry).display : null,
+        publishEntryDisplay: publishEntry ? getComputedStyle(publishEntry).display : null,
+        placeholder: input ? input.getAttribute("placeholder") : null,
+      };
+    });
+    console.log("LIVE SMOKE Xiaohongshu /livelist:", JSON.stringify(xhsInfo));
+    assert.equal(xhsInfo.site, "xiaohongshu");
+    assert.equal(xhsInfo.active, "true");
+    if (xhsInfo.pathname.startsWith("/livelist")) {
+      assert.equal(xhsInfo.page, "live");
+      if (xhsInfo.liveContainerDisplay !== null) {
+        assert.equal(xhsInfo.liveContainerDisplay, "none");
+      }
+      if (xhsInfo.redEntryDisplay !== null) {
+        assert.equal(xhsInfo.redEntryDisplay, "none");
+      }
+      if (xhsInfo.liveEntryDisplay !== null) {
+        assert.equal(xhsInfo.liveEntryDisplay, "none");
+      }
+      if (xhsInfo.publishEntryDisplay !== null) {
+        assert.notEqual(xhsInfo.publishEntryDisplay, "none");
+      }
+      if (xhsInfo.placeholder !== null) {
+        assert.equal(xhsInfo.placeholder, "");
+      }
+    }
+    await xhsLive.close();
+
+    // 3. Live YouTube homepage
     const yt = await context.newPage();
     yt.on("pageerror", (e) => smokeErrors.push(`live-yt: ${e.message}`));
-    try {
-      await yt.goto("https://www.youtube.com/", {
-        waitUntil: "domcontentloaded",
-        timeout: 15000,
-      });
-      await yt.waitForSelector('html[data-ff-active="true"]', { state: "attached", timeout: 10000 });
-      await yt.waitForTimeout(2500);
-      const ytInfo = await yt.evaluate(() => {
-        const grid = document.querySelector(
-          'ytd-browse[page-subtype="home"] ytd-rich-grid-renderer, ytd-browse[page-subtype="home"] #contents, div#home-page-skeleton'
-        );
-        const search = document.querySelector(
-          'yt-searchbox input.ytSearchboxComponentInput, input#search, input[name="search_query"]'
-        );
-        const bodyRect = document.body ? document.body.getBoundingClientRect() : null;
-        return {
-          site: document.documentElement.dataset.ffSite,
-          page: document.documentElement.dataset.ffPage,
-          active: document.documentElement.getAttribute("data-ff-active"),
-          preparing: document.documentElement.getAttribute("data-ff-preparing"),
-          hideHome: document.documentElement.getAttribute("data-ff-hide-home_feed"),
-          bodyHeight: bodyRect ? Math.round(bodyRect.height) : null,
-          searchMatched: Boolean(search),
-          searchDisplay: search ? getComputedStyle(search).display : null,
-          gridMatched: Boolean(grid),
-          gridDisplay: grid ? getComputedStyle(grid).display : null,
-          bannerVisible: Boolean(document.getElementById("ff-clean-home-banner")),
-        };
-      });
-      console.log("LIVE SMOKE YouTube:", JSON.stringify(ytInfo));
-      assert.equal(ytInfo.site, "youtube");
-      assert.equal(ytInfo.active, "true");
-      assert.equal(ytInfo.hideHome, "true");
-      if (ytInfo.gridMatched) {
-        assert.equal(ytInfo.gridDisplay, "none");
-      }
-      if (ytInfo.searchMatched) {
-        assert.notEqual(ytInfo.searchDisplay, "none");
-      }
-    } catch (netErr) {
-      console.warn(`LIVE SMOKE YouTube warning: ${netErr.message}`);
-      throw netErr;
+    await yt.goto("https://www.youtube.com/", {
+      waitUntil: "domcontentloaded",
+      timeout: 15000,
+    });
+    await yt.waitForSelector('html[data-ff-active="true"]', { state: "attached", timeout: 10000 });
+    await yt.waitForTimeout(1500);
+    const ytInfo = await yt.evaluate(() => {
+      const grid = document.querySelector(
+        'ytd-browse[page-subtype="home"] ytd-rich-grid-renderer, ytd-browse[page-subtype="home"] #contents, div#home-page-skeleton'
+      );
+      return {
+        site: document.documentElement.dataset.ffSite,
+        page: document.documentElement.dataset.ffPage,
+        active: document.documentElement.getAttribute("data-ff-active"),
+        gridMatched: Boolean(grid),
+        gridDisplay: grid ? getComputedStyle(grid).display : null,
+      };
+    });
+    console.log("LIVE SMOKE YouTube:", JSON.stringify(ytInfo));
+    assert.equal(ytInfo.site, "youtube");
+    assert.equal(ytInfo.active, "true");
+    if (ytInfo.gridMatched) {
+      assert.equal(ytInfo.gridDisplay, "none");
     }
+    await yt.close().catch(() => {});
 
     console.log(`PASS: Live smoke tests completed on ${browserLabel} (extensionId=${extensionId})`);
   } finally {

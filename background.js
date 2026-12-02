@@ -17,32 +17,17 @@ const PAUSED_ICONS = {
   128: "icons/icon-off-128.png",
 };
 
-function getStoredSettings() {
-  return new Promise((resolve) => {
-    chrome.storage.local.get([FeedFocusConfig.STORAGE_KEY], (result) => {
-      const merged = FeedFocusConfig.mergeWithDefaults(
-        result && result[FeedFocusConfig.STORAGE_KEY]
-      );
-      resolve(merged);
-    });
-  });
-}
-
-function saveSettings(settings) {
-  return new Promise((resolve) => {
-    chrome.storage.local.set({ [FeedFocusConfig.STORAGE_KEY]: settings }, () => resolve(settings));
-  });
+async function getStoredSettings() {
+  const { merged } = await FeedFocusConfig.readSettingsFromStorage();
+  return merged;
 }
 
 async function ensureInitialized() {
-  const existing = await new Promise((resolve) => {
-    chrome.storage.local.get([FeedFocusConfig.STORAGE_KEY], (res) => {
-      resolve(res ? res[FeedFocusConfig.STORAGE_KEY] : undefined);
-    });
-  });
-  const merged = FeedFocusConfig.mergeWithDefaults(existing);
-  if (!existing || JSON.stringify(existing) !== JSON.stringify(merged)) {
-    await saveSettings(merged);
+  const { raw, merged } = await FeedFocusConfig.readSettingsFromStorage();
+  const strippedRaw = raw ? { ...raw } : null;
+  if (strippedRaw) delete strippedRaw.updatedAt;
+  if (!strippedRaw || JSON.stringify(strippedRaw) !== JSON.stringify(merged)) {
+    await FeedFocusConfig.writeSettingsToStorage(merged);
   }
   return merged;
 }
@@ -106,7 +91,7 @@ chrome.runtime.onStartup.addListener(async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "local" || !changes[FeedFocusConfig.STORAGE_KEY]) return;
+  if ((areaName !== "local" && areaName !== "sync") || !changes[FeedFocusConfig.STORAGE_KEY]) return;
   const nextSettings = FeedFocusConfig.mergeWithDefaults(
     changes[FeedFocusConfig.STORAGE_KEY].newValue
   );

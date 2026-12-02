@@ -22,6 +22,16 @@
 
         <div class="header-actions">
           <button
+            id="keyword-btn"
+            class="icon-btn"
+            type="button"
+            title="关键词 / 正则卡片屏蔽"
+            aria-label="关键词屏蔽"
+          >
+            <span>词库</span>
+            <span id="keyword-count-pill" class="count-pill" hidden>0</span>
+          </button>
+          <button
             id="theme-btn"
             class="icon-btn"
             type="button"
@@ -38,38 +48,82 @@
       </header>
 
       <main class="main-area">
-        <nav id="site-tabs" class="site-tabs" role="tablist" aria-label="支持站点"></nav>
+        <div id="sites-view" class="sites-view">
+          <nav id="site-tabs" class="site-tabs" role="tablist" aria-label="支持站点"></nav>
 
-        <section class="site-card" aria-label="当前站点设置">
+          <section class="site-card" aria-label="当前站点设置">
+            <div class="site-card-header">
+              <div class="site-title-group">
+                <div class="site-title-line">
+                  <span id="site-accent-dot" class="site-accent-dot"></span>
+                  <h2 id="site-name" class="site-name">Bilibili</h2>
+                  <span id="site-domains" class="site-domains">bilibili.com</span>
+                </div>
+                <p id="site-summary" class="site-summary">已开启 5 / 12 个屏蔽模块</p>
+              </div>
+
+              <div class="site-switch-wrap">
+                <span class="site-switch-label">本站点</span>
+                <label class="switch" title="开启或关闭当前站点屏蔽">
+                  <input id="site-toggle" type="checkbox" aria-label="本站点开关" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <span id="site-paused-note" class="site-paused-note" hidden>当前站点已暂停屏蔽</span>
+              <div class="toolbar-actions">
+                <button id="btn-select-all" class="chip-btn" type="button">全选</button>
+                <button id="btn-select-none" class="chip-btn" type="button">全不选</button>
+                <button id="btn-reset-site" class="chip-btn" type="button">恢复默认</button>
+              </div>
+            </div>
+
+            <div id="module-list" class="module-list" role="list"></div>
+          </section>
+        </div>
+
+        <section id="keyword-view" class="keyword-card" aria-label="关键词卡片过滤" hidden>
           <div class="site-card-header">
             <div class="site-title-group">
               <div class="site-title-line">
-                <span id="site-accent-dot" class="site-accent-dot"></span>
-                <h2 id="site-name" class="site-name">Bilibili</h2>
-                <span id="site-domains" class="site-domains">bilibili.com</span>
+                <h2 class="site-name">关键词 / 正则屏蔽</h2>
               </div>
-              <p id="site-summary" class="site-summary">已开启 5 / 6 个屏蔽模块</p>
+              <p class="site-summary">跨 5 平台实时过滤包含指定词或正则的卡片</p>
             </div>
-
             <div class="site-switch-wrap">
-              <span class="site-switch-label">本站点</span>
-              <label class="switch" title="开启或关闭当前站点屏蔽">
-                <input id="site-toggle" type="checkbox" aria-label="本站点开关" />
+              <span class="site-switch-label">启用</span>
+              <label class="switch" title="启用关键词卡片过滤">
+                <input id="keyword-enabled-toggle" type="checkbox" aria-label="启用关键词过滤" />
                 <span class="slider"></span>
               </label>
             </div>
           </div>
 
-          <div class="toolbar">
-            <span id="site-paused-note" class="site-paused-note" hidden>当前站点已暂停屏蔽</span>
-            <div class="toolbar-actions">
-              <button id="btn-select-all" class="chip-btn" type="button">全选</button>
-              <button id="btn-select-none" class="chip-btn" type="button">全不选</button>
-              <button id="btn-reset-site" class="chip-btn" type="button">恢复默认</button>
-            </div>
+          <div class="keyword-body">
+            <p class="keyword-hint">
+              每行一条规则：直接输入关键词（不区分大小写），或使用 <code>/正则/i</code>，以 <code>#</code> 开头的行为注释。
+            </p>
+            <textarea
+              id="keyword-textarea"
+              class="keyword-textarea"
+              rows="9"
+              spellcheck="false"
+              placeholder="例如：&#10;震惊&#10;直播带货&#10;/^【广告】/i"
+            ></textarea>
+            <div id="keyword-status" class="keyword-status">当前共 0 条生效规则</div>
           </div>
 
-          <div id="module-list" class="module-list" role="list"></div>
+          <div class="keyword-actions">
+            <button id="btn-keyword-back" class="chip-btn" type="button">返回站点</button>
+            <div class="toolbar-actions">
+              <button id="btn-keyword-clear" class="chip-btn" type="button">清空</button>
+              <button id="btn-keyword-save" class="primary-btn compact-btn" type="button">
+                保存并生效
+              </button>
+            </div>
+          </div>
         </section>
 
         <div id="paused-overlay" class="paused-overlay" hidden>
@@ -84,12 +138,16 @@
 
       <footer class="footer">
         <label class="footer-toggle">
-          <input id="pref-show-hint" type="checkbox" />
-          <span>进入首页时短暂提示（2秒自动消失）</span>
+          <input id="pref-clean-search" type="checkbox" />
+          <span>首页清爽搜索（居中搜索框）</span>
         </label>
         <label class="footer-toggle">
           <input id="pref-slash-search" type="checkbox" />
-          <span>按 <kbd>/</kbd> 键快速聚焦搜索框</span>
+          <span>按 <kbd>/</kbd> 聚焦搜索</span>
+        </label>
+        <label class="footer-toggle">
+          <input id="pref-show-hint" type="checkbox" />
+          <span>首页短暂提示（2秒）</span>
         </label>
       </footer>
     </div>

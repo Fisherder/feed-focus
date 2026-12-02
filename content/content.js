@@ -21,23 +21,59 @@
     xiaohongshu: "search_suggest",
   };
 
+  const TITLE_NOTIF_MODULE_BY_SITE = {
+    youtube: "notifications",
+    xiaohongshu: "notification_badge",
+    zhihu: "notification_badge",
+    twitter: "notification_badge",
+    bilibili: "nav_distractions",
+  };
+
+  const TITLE_UNREAD_RE = /^(?:\(\d+\+?\)|（\d+\+?）|\[\d+\+?\])\s+/;
+  const KEYWORD_BLOCKED_CLASS = "ff-keyword-blocked-card";
+
   let currentSiteState = null;
   let lastHref = location.href;
   let revealed = false;
   let failSafeTimer = null;
   let placeholderObserver = null;
+  let placeholderRaf = 0;
   let bannerPendingObserver = null;
   let bannerAutoDismissTimer = null;
   let bannerDismissedForVisit = false;
+  let titleObserver = null;
+  let lastStrippedTitlePrefix = "";
+  let keywordObserver = null;
+  let keywordRaf = 0;
+  let compiledKeywordRules = [];
+  let xhsSidebarObserver = null;
+  let xhsSidebarObservedNode = null;
+  let xhsSidebarRaf = 0;
+  let ytAutoplayObserver = null;
+  let ytAutoplayRaf = 0;
+  let ytLogoObserver = null;
+  let ytLogoPatched = false;
+  let biliEndingObserver = null;
 
   function extractSiteState(settings) {
     return {
-      version: 2,
+      version: Config.SCHEMA_VERSION,
       globalEnabled: Boolean(settings.globalEnabled),
       showCleanHint: Boolean(settings.showCleanHint),
       slashSearchShortcut: Boolean(settings.slashSearchShortcut),
+      cleanSearchHome: Boolean(settings.cleanSearchHome),
+      keywordBlockEnabled: Boolean(settings.keywordBlockEnabled),
+      keywordRules: Array.isArray(settings.keywordRules) ? settings.keywordRules : [],
       site: settings.sites?.[siteId] || Config.createDefaultSiteConfig(siteId),
     };
+  }
+
+  function isExtensionActiveForSite(siteState) {
+    return Boolean(siteState?.globalEnabled && siteState?.site?.enabled);
+  }
+
+  function isModuleActive(siteState, moduleKey) {
+    return isExtensionActiveForSite(siteState) && siteState?.site?.modules?.[moduleKey] === true;
   }
 
   function readLocalCache() {
@@ -45,7 +81,12 @@
       const raw = localStorage.getItem(Config.CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || parsed.version !== 2 || !parsed.site) {
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        parsed.version !== Config.SCHEMA_VERSION ||
+        !parsed.site
+      ) {
         return null;
       }
       return parsed;
@@ -97,6 +138,7 @@
     return page;
   }
 
+  /* ---- 1. Search placeholder cleaner (supports both <input> & <textarea>) ---- */
   function clearSearchInputs() {
     if (!siteMeta.searchSelectors || siteMeta.searchSelectors.length === 0) return;
     const selector = siteMeta.searchSelectors.join(", ");
@@ -153,21 +195,20 @@
     const placeholderMod = PLACEHOLDER_MODULE_BY_SITE[siteId];
     if (!placeholderMod) return;
 
-    const isActive = Boolean(siteState?.globalEnabled && siteState?.site?.enabled);
-    const shouldSuppress = isActive && Boolean(siteState?.site?.modules?.[placeholderMod]);
-
+    const shouldSuppress = isModuleActive(siteState, placeholderMod);
     if (shouldSuppress) {
       clearSearchInputs();
       if (!placeholderObserver && root) {
         placeholderObserver = new MutationObserver(() => {
-          const activeNow = Boolean(
-            currentSiteState?.globalEnabled && currentSiteState?.site?.enabled
-          );
-          if (!activeNow || !currentSiteState?.site?.modules?.[placeholderMod]) {
-            restoreSearchInputs();
-            return;
-          }
-          clearSearchInputs();
+          if (placeholderRaf) return;
+          placeholderRaf = requestAnimationFrame(() => {
+            placeholderRaf = 0;
+            if (!isModuleActive(currentSiteState, placeholderMod)) {
+              restoreSearchInputs();
+              return;
+            }
+            clearSearchInputs();
+          });
         });
         placeholderObserver.observe(root, {
           childList: true,
@@ -181,6 +222,399 @@
     }
   }
 
+  /* ---- 2. Title unread counter cleaner (Unhook-inspired) ---- */
+  function stripTitleUnreadCount() {
+    const titleEl = document.querySelector("title");
+    const raw = titleEl ? titleEl.textContent || "" : document.title || "";
+    const match = TITLE_UNREAD_RE.exec(raw);
+    if (match) {
+      lastStrippedTitlePrefix = match[0];
+      const cleaned = raw.replace(TITLE_UNREAD_RE, "");
+      if (document.title !== cleaned) {
+        document.title = cleaned;
+      }
+    }
+  }
+
+  function restoreTitleUnreadCount() {
+    if (titleObserver) {
+      titleObserver.disconnect();
+      titleObserver = null;
+    }
+    if (lastStrippedTitlePrefix && document.title && !TITLE_UNREAD_RE.test(document.title)) {
+      document.title = `${lastStrippedTitlePrefix}${document.title}`;
+    }
+    lastStrippedTitlePrefix = "";
+  }
+
+  function syncTitleNotifications(siteState) {
+    const modKey = TITLE_NOTIF_MODULE_BY_SITE[siteId];
+    if (!modKey) return;
+    if (isModuleActive(siteState, modKey)) {
+      stripTitleUnreadCount();
+      if (!titleObserver) {
+        const titleEl = document.querySelector("title") || document.head;
+        if (titleEl) {
+          titleObserver = new MutationObserver(() => {
+            if (!isModuleActive(currentSiteState, modKey)) {
+              restoreTitleUnreadCount();
+              return;
+            }
+            stripTitleUnreadCount();
+          });
+          titleObserver.observe(titleEl, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+        }
+      }
+    } else {
+      restoreTitleUnreadCount();
+    }
+  }
+
+  /* ---- 3. Cross-platform keyword/regex card blocker (BiliFocus-inspired) ---- */
+  function extractCardTitle(card) {
+    if (!siteMeta.cardSelectors?.title) return "";
+    const titleEl = card.querySelector(siteMeta.cardSelectors.title);
+    if (titleEl) {
+      const titleAttr = titleEl.getAttribute("title");
+      if (titleAttr && titleAttr.trim()) return titleAttr.trim();
+      const text = titleEl.textContent;
+      if (text && text.trim()) return text.trim();
+    }
+    return "";
+  }
+
+  function clearKeywordBlockedCards() {
+    document.querySelectorAll(`.${KEYWORD_BLOCKED_CLASS}`).forEach((card) => {
+      card.classList.remove(KEYWORD_BLOCKED_CLASS);
+      card.removeAttribute("data-ff-kw-label");
+    });
+  }
+
+  function runKeywordBlockingScan() {
+    if (
+      !siteMeta.cardSelectors?.item ||
+      !isExtensionActiveForSite(currentSiteState) ||
+      !currentSiteState?.keywordBlockEnabled ||
+      compiledKeywordRules.length === 0
+    ) {
+      clearKeywordBlockedCards();
+      return;
+    }
+
+    const cards = Array.from(document.querySelectorAll(siteMeta.cardSelectors.item));
+    for (const card of cards) {
+      if (
+        siteId === "bilibili" &&
+        card.matches(".bili-video-card") &&
+        card.closest(".bili-feed-card")
+      ) {
+        continue;
+      }
+      const title = extractCardTitle(card);
+      const matched =
+        Boolean(title) &&
+        compiledKeywordRules.some(({ regex }) => {
+          regex.lastIndex = 0;
+          return regex.test(title);
+        });
+      if (matched) {
+        card.classList.add(KEYWORD_BLOCKED_CLASS);
+        card.setAttribute("data-ff-kw-label", "已按关键词屏蔽");
+      } else if (card.classList.contains(KEYWORD_BLOCKED_CLASS)) {
+        card.classList.remove(KEYWORD_BLOCKED_CLASS);
+        card.removeAttribute("data-ff-kw-label");
+      }
+    }
+  }
+
+  function scheduleKeywordScan() {
+    if (keywordRaf) return;
+    keywordRaf = requestAnimationFrame(() => {
+      keywordRaf = 0;
+      runKeywordBlockingScan();
+    });
+  }
+
+  function syncKeywordBlocking(siteState) {
+    const active =
+      isExtensionActiveForSite(siteState) &&
+      Boolean(siteState.keywordBlockEnabled) &&
+      Array.isArray(siteState.keywordRules) &&
+      siteState.keywordRules.length > 0;
+
+    compiledKeywordRules = active ? Config.compileKeywordRules(siteState.keywordRules) : [];
+
+    if (!active || compiledKeywordRules.length === 0) {
+      if (keywordObserver) {
+        keywordObserver.disconnect();
+        keywordObserver = null;
+      }
+      clearKeywordBlockedCards();
+      return;
+    }
+
+    if (document.body) {
+      scheduleKeywordScan();
+    }
+    if (!keywordObserver && root) {
+      keywordObserver = new MutationObserver(() => scheduleKeywordScan());
+      keywordObserver.observe(root, {
+        childList: true,
+        subtree: true,
+      });
+    }
+  }
+
+  /* ---- 4. Xiaohongshu sidebar semantic tagger (handles AI-mode / login-state DOM variants) ---- */
+  function classifyXhsSidebarItem(el) {
+    const anchor = el.matches("a") ? el : el.querySelector("a");
+    const href = (anchor?.getAttribute("href") || "").toLowerCase();
+    const useEl = el.querySelector("use");
+    const iconHref = (
+      useEl?.getAttribute("href") ||
+      useEl?.getAttribute("xlink:href") ||
+      ""
+    ).toLowerCase();
+    const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+
+    if (
+      href.includes("/ai_chat") ||
+      iconHref.includes("#aichatnormal") ||
+      text === "点点" ||
+      /^点点\s*ai$/i.test(text)
+    ) {
+      return "diandian";
+    }
+    if (href.includes("/red_video") || iconHref.endsWith("#red") || text === "RED") {
+      return "red";
+    }
+    if (href.includes("/livelist") || iconHref.endsWith("#live") || text === "直播") {
+      return "live";
+    }
+    if (
+      href.includes("creator.xiaohongshu.com") ||
+      iconHref.endsWith("#creator") ||
+      text === "发布"
+    ) {
+      return "publish";
+    }
+    if (
+      href.includes("/notification") ||
+      anchor?.getAttribute("title") === "通知" ||
+      iconHref.endsWith("#notification") ||
+      text === "通知"
+    ) {
+      return "notification";
+    }
+    if (href.includes("/chat") || iconHref.endsWith("#im_chat_tab") || text === "消息") {
+      return "messages";
+    }
+    if (
+      el.classList.contains("bottom-menu-component") ||
+      href.includes("/user/profile") ||
+      iconHref.endsWith("#me") ||
+      text === "我"
+    ) {
+      return "profile";
+    }
+    return "";
+  }
+
+  function tagXiaohongshuSidebar() {
+    if (siteId !== "xiaohongshu") return;
+    const sideBar = document.querySelector(".side-bar");
+    if (!sideBar) return;
+
+    const items = sideBar.querySelectorAll(
+      ".channel-list-content > li, .channel-list-content > div.bottom-menu-component, .channel-list > li"
+    );
+    items.forEach((el) => {
+      const tag = classifyXhsSidebarItem(el);
+      if (tag) {
+        if (el.getAttribute("data-ff-xhs-nav") !== tag) {
+          el.setAttribute("data-ff-xhs-nav", tag);
+        }
+      }
+    });
+
+    const moreBlock = sideBar.querySelector("#explore-guide-menu, .information-container");
+    if (moreBlock && moreBlock.getAttribute("data-ff-xhs-nav") !== "more") {
+      moreBlock.setAttribute("data-ff-xhs-nav", "more");
+    }
+  }
+
+  function scheduleXhsSidebarTag() {
+    if (xhsSidebarRaf) return;
+    xhsSidebarRaf = requestAnimationFrame(() => {
+      xhsSidebarRaf = 0;
+      tagXiaohongshuSidebar();
+    });
+  }
+
+  function syncXiaohongshuSidebar(siteState) {
+    if (siteId !== "xiaohongshu") return;
+    if (!isExtensionActiveForSite(siteState)) {
+      if (xhsSidebarObserver) {
+        xhsSidebarObserver.disconnect();
+        xhsSidebarObserver = null;
+        xhsSidebarObservedNode = null;
+      }
+      return;
+    }
+
+    tagXiaohongshuSidebar();
+    const target = document.querySelector(".side-bar") || root;
+    if (!target) return;
+    if (xhsSidebarObserver && xhsSidebarObservedNode === target) return;
+
+    if (xhsSidebarObserver) {
+      xhsSidebarObserver.disconnect();
+    }
+    xhsSidebarObservedNode = target;
+    xhsSidebarObserver = new MutationObserver(() => {
+      scheduleXhsSidebarTag();
+      if (xhsSidebarObservedNode === root && document.querySelector(".side-bar")) {
+        syncXiaohongshuSidebar(currentSiteState);
+      }
+    });
+    xhsSidebarObserver.observe(target, { childList: true, subtree: true });
+  }
+
+  /* ---- 5. Bilibili ending overlay cancel/countdown protector (BiliFocus-inspired) ---- */
+  function preserveBiliEndingCancelControls() {
+    const cancelBtn = document.querySelector(".bpx-player-ending-related-item-cancel");
+    const countdown = document.querySelector(".bpx-player-ending-related-item-countdown");
+    if (cancelBtn instanceof HTMLElement) {
+      cancelBtn.style.visibility = "visible";
+      cancelBtn.style.pointerEvents = "auto";
+    }
+    if (countdown instanceof HTMLElement) {
+      countdown.style.visibility = "visible";
+      countdown.style.pointerEvents = "auto";
+    }
+  }
+
+  function syncBiliEndingOverlay(siteState) {
+    if (siteId !== "bilibili") return;
+    const active =
+      isModuleActive(siteState, "video_recom") && root.dataset.ffPage === "watch";
+    if (!active) {
+      if (biliEndingObserver) {
+        biliEndingObserver.disconnect();
+        biliEndingObserver = null;
+      }
+      return;
+    }
+    preserveBiliEndingCancelControls();
+    const panel = document.querySelector(".bpx-player-ending-panel");
+    if (panel && !biliEndingObserver) {
+      biliEndingObserver = new MutationObserver(() => preserveBiliEndingCancelControls());
+      biliEndingObserver.observe(panel, { childList: true, subtree: true });
+    }
+  }
+
+  /* ---- 6. YouTube Autoplay disabler & Home -> Subscriptions redirect (Unhook-inspired) ---- */
+  function disableYouTubeAutoplayButton() {
+    const desktopBtn = document.querySelector(".ytp-autonav-toggle-button");
+    if (desktopBtn instanceof HTMLElement && desktopBtn.getAttribute("aria-checked") === "true") {
+      desktopBtn.click();
+    }
+    const mobileBtn = document.querySelector(".ytm-autonav-toggle-button-container");
+    if (mobileBtn instanceof HTMLElement && mobileBtn.getAttribute("aria-pressed") === "true") {
+      mobileBtn.click();
+    }
+  }
+
+  function syncYouTubeAutoplay(siteState) {
+    if (siteId !== "youtube") return;
+    const active =
+      isModuleActive(siteState, "disable_autoplay") && root.dataset.ffPage === "watch";
+    if (!active) {
+      if (ytAutoplayObserver) {
+        ytAutoplayObserver.disconnect();
+        ytAutoplayObserver = null;
+      }
+      return;
+    }
+    disableYouTubeAutoplayButton();
+    if (!ytAutoplayObserver && root) {
+      ytAutoplayObserver = new MutationObserver(() => {
+        if (ytAutoplayRaf) return;
+        ytAutoplayRaf = requestAnimationFrame(() => {
+          ytAutoplayRaf = 0;
+          if (
+            isModuleActive(currentSiteState, "disable_autoplay") &&
+            root.dataset.ffPage === "watch"
+          ) {
+            disableYouTubeAutoplayButton();
+          }
+        });
+      });
+      ytAutoplayObserver.observe(document.body || root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["aria-checked", "aria-pressed"],
+      });
+    }
+  }
+
+  function stopLogoPropagation(e) {
+    e.stopPropagation();
+  }
+
+  function patchYouTubeLogo(enable) {
+    const logo = document.querySelector("a#logo");
+    if (!logo) return;
+    const subsUrl = "/feed/subscriptions";
+    if (enable) {
+      if (logo.getAttribute("href") !== subsUrl) {
+        logo.setAttribute("href", subsUrl);
+      }
+      if (!ytLogoPatched) {
+        logo.addEventListener("click", stopLogoPropagation, true);
+        ytLogoPatched = true;
+      }
+    } else if (ytLogoPatched) {
+      logo.removeEventListener("click", stopLogoPropagation, true);
+      if (logo.getAttribute("href") === subsUrl) {
+        logo.setAttribute("href", "/");
+      }
+      ytLogoPatched = false;
+    }
+  }
+
+  function syncYouTubeHomeRedirect(siteState) {
+    if (siteId !== "youtube") return;
+    const active =
+      isModuleActive(siteState, "redirect_home") && isModuleActive(siteState, "home_feed");
+    if (active) {
+      if (location.pathname === "/" || location.pathname === "") {
+        location.replace("https://www.youtube.com/feed/subscriptions");
+        return;
+      }
+      patchYouTubeLogo(true);
+      if (!ytLogoObserver) {
+        const logo = document.querySelector("a#logo");
+        if (logo) {
+          ytLogoObserver = new MutationObserver(() => patchYouTubeLogo(true));
+          ytLogoObserver.observe(logo, { attributes: true, attributeFilter: ["href"] });
+        }
+      }
+    } else {
+      if (ytLogoObserver) {
+        ytLogoObserver.disconnect();
+        ytLogoObserver = null;
+      }
+      patchYouTubeLogo(false);
+    }
+  }
+
+  /* ---- 7. Optional auto-dismiss focus toast ---- */
   function clearBannerTimer() {
     if (bannerAutoDismissTimer) {
       clearTimeout(bannerAutoDismissTimer);
@@ -196,7 +630,7 @@
 
   function ensureFocusBanner() {
     if (!currentSiteState) return;
-    const isActive = Boolean(currentSiteState.globalEnabled && currentSiteState.site?.enabled);
+    const isActive = isExtensionActiveForSite(currentSiteState);
     const hideHome = Boolean(currentSiteState.site?.modules?.home_feed);
     const isHome = root.dataset.ffPage === "home";
 
@@ -257,18 +691,25 @@
         bannerPendingObserver.disconnect();
         bannerPendingObserver = null;
         ensureFocusBanner();
+        if (currentSiteState) {
+          syncKeywordBlocking(currentSiteState);
+          syncXiaohongshuSidebar(currentSiteState);
+          syncBiliEndingOverlay(currentSiteState);
+        }
       }
     });
     bannerPendingObserver.observe(root, { childList: true });
   }
 
+  /* ---- 8. Core State Application ---- */
   function applySiteState(siteState) {
     currentSiteState = siteState;
-    const isActive = Boolean(siteState.globalEnabled && siteState.site?.enabled);
+    const isActive = isExtensionActiveForSite(siteState);
     const modules = siteState.site?.modules || {};
 
     root.setAttribute("data-ff-active", String(isActive));
     root.setAttribute("data-ff-hint", String(Boolean(siteState.showCleanHint)));
+    root.setAttribute("data-ff-clean-search", String(Boolean(siteState.cleanSearchHome)));
 
     for (const mod of siteMeta.modules) {
       const attr = `data-ff-hide-${mod.key}`;
@@ -281,6 +722,12 @@
 
     syncRouteAttribute();
     syncSearchPlaceholders(siteState);
+    syncTitleNotifications(siteState);
+    syncKeywordBlocking(siteState);
+    syncXiaohongshuSidebar(siteState);
+    syncBiliEndingOverlay(siteState);
+    syncYouTubeAutoplay(siteState);
+    syncYouTubeHomeRedirect(siteState);
     scheduleBannerWhenBodyReady();
   }
 
@@ -291,6 +738,11 @@
     syncRouteAttribute();
     if (currentSiteState) {
       syncSearchPlaceholders(currentSiteState);
+      syncKeywordBlocking(currentSiteState);
+      syncXiaohongshuSidebar(currentSiteState);
+      syncBiliEndingOverlay(currentSiteState);
+      syncYouTubeAutoplay(currentSiteState);
+      syncYouTubeHomeRedirect(currentSiteState);
       scheduleBannerWhenBodyReady();
     }
   }
@@ -318,18 +770,33 @@
         if (!fallback) fallback = el;
         const rect = el.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
-          el.focus({ preventScroll: false });
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus({ preventScroll: true });
           if (el.value) el.select();
           return true;
         }
       }
     }
     if (fallback) {
-      fallback.focus({ preventScroll: false });
+      fallback.scrollIntoView({ behavior: "smooth", block: "center" });
+      fallback.focus({ preventScroll: true });
       if (fallback.value) fallback.select();
       return true;
     }
     return false;
+  }
+
+  async function syncFromAuthoritativeStorage() {
+    try {
+      const { merged } = await Config.readSettingsFromStorage();
+      const nextState = extractSiteState(merged);
+      writeLocalCache(nextState);
+      applySiteState(nextState);
+    } catch {
+      // Ignore transient storage errors
+    } finally {
+      revealPage();
+    }
   }
 
   // ---- Immediate synchronous initialization at document_start ----
@@ -339,27 +806,24 @@
     applySiteState(cachedState);
   } else {
     root.setAttribute("data-ff-preparing", "true");
-    failSafeTimer = setTimeout(finishReveal, 150);
+    failSafeTimer = setTimeout(finishReveal, 180);
   }
 
-  // ---- Async authoritative sync from chrome.storage.local ----
-  try {
-    chrome.storage.local.get([Config.STORAGE_KEY], (result) => {
-      if (!chrome.runtime.lastError) {
-        const merged = Config.mergeWithDefaults(result && result[Config.STORAGE_KEY]);
-        const nextState = extractSiteState(merged);
-        writeLocalCache(nextState);
-        applySiteState(nextState);
-      }
-      revealPage();
-    });
-  } catch {
-    revealPage();
-  }
+  // ---- Async authoritative sync from chrome.storage (local + sync) ----
+  syncFromAuthoritativeStorage();
 
-  // ---- Live reactivity on storage change & direct popup messages ----
+  // ---- Handle BFCache back/forward restore (BiliFocus-inspired) ----
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    revealed = false;
+    root.setAttribute("data-ff-preparing", "true");
+    failSafeTimer = setTimeout(finishReveal, 180);
+    syncFromAuthoritativeStorage();
+  });
+
+  // ---- Live reactivity on storage change (local or sync) & direct popup messages ----
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes[Config.STORAGE_KEY]) return;
+    if ((areaName !== "local" && areaName !== "sync") || !changes[Config.STORAGE_KEY]) return;
     const merged = Config.mergeWithDefaults(changes[Config.STORAGE_KEY].newValue);
     const nextState = extractSiteState(merged);
     writeLocalCache(nextState);
@@ -379,7 +843,10 @@
   });
 
   // ---- Isolated-world safe SPA route detection ----
-  if (typeof window.navigation !== "undefined" && typeof window.navigation.addEventListener === "function") {
+  if (
+    typeof window.navigation !== "undefined" &&
+    typeof window.navigation.addEventListener === "function"
+  ) {
     window.navigation.addEventListener("currententrychange", handleRouteChange);
     window.navigation.addEventListener("navigate", () => setTimeout(handleRouteChange, 30));
   }
@@ -400,6 +867,12 @@
       () => {
         if (currentSiteState) {
           syncSearchPlaceholders(currentSiteState);
+          syncTitleNotifications(currentSiteState);
+          syncKeywordBlocking(currentSiteState);
+          syncXiaohongshuSidebar(currentSiteState);
+          syncBiliEndingOverlay(currentSiteState);
+          syncYouTubeAutoplay(currentSiteState);
+          syncYouTubeHomeRedirect(currentSiteState);
           ensureFocusBanner();
         }
       },
@@ -411,7 +884,7 @@
   document.addEventListener(
     "keydown",
     (e) => {
-      if (!currentSiteState?.globalEnabled || !currentSiteState?.site?.enabled) return;
+      if (!isExtensionActiveForSite(currentSiteState)) return;
       if (!currentSiteState?.slashSearchShortcut) return;
       if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       if (isTypingTarget(e.target) || isTypingTarget(document.activeElement)) return;

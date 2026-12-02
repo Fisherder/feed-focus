@@ -1,9 +1,23 @@
 /* ============================================================================
- * FeedFocus Preload & Declarative Module Hiding Stylesheet
+ * FeedFocus v1.1.0 Preload & Declarative Module Hiding Stylesheet
  * Runs at document_start to prevent first-paint flash across all 5 platforms.
  * ============================================================================ */
 
-/* 1. Pre-paint cold-start gate (mirrors BiliFocus preload.css) */
+/* 1. Pre-paint cold-start gate with theme-aware backdrop (BiliFocus-inspired) */
+html {
+  --ff-prepaint-bg: #f5f6f7;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    --ff-prepaint-bg: #18191c;
+  }
+}
+
+html[data-ff-preparing="true"] {
+  background-color: var(--ff-prepaint-bg) !important;
+}
+
 html[data-ff-preparing="true"] > body {
   opacity: 0 !important;
   pointer-events: none !important;
@@ -80,6 +94,94 @@ html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][
   border: 1px solid rgba(100, 116, 139, 0.25) !important;
 }
 
+/* 3. Cross-platform keyword/regex blocked card placeholder (layout-preserving) */
+.ff-keyword-blocked-card {
+  position: relative !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  background: rgba(148, 163, 184, 0.12) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+}
+
+.ff-keyword-blocked-card > * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.ff-keyword-blocked-card::after {
+  content: attr(data-ff-kw-label) !important;
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 12px !important;
+  box-sizing: border-box !important;
+  color: rgba(100, 116, 139, 0.78) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+}
+
+/* 4. Optional Clean Search Home Mode (BiliFocus-inspired centered search experience) */
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
+  .bili-header.large-header,
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
+  .bili-header.bili-header--large {
+  min-height: 100vh !important;
+  background: transparent !important;
+}
+
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
+  .bili-header.large-header > :not(.bili-header__bar),
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
+  .bili-header.bili-header--large > :not(.bili-header__bar) {
+  display: none !important;
+}
+
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
+  .bili-header__bar > .center-search-container > .center-search__bar {
+  position: fixed !important;
+  left: 50% !important;
+  top: 36vh !important;
+  transform: translateX(-50%) scale(1.18) !important;
+  transform-origin: top center !important;
+  width: min(520px, 82vw) !important;
+  z-index: 10002 !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1) !important;
+  border-radius: 10px !important;
+}
+
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="xiaohongshu"]
+  .header-container .input-box,
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="xiaohongshu"]
+  .header-container .wendian-wrapper {
+  position: fixed !important;
+  left: 50% !important;
+  top: 36vh !important;
+  transform: translateX(-50%) scale(1.08) !important;
+  transform-origin: top center !important;
+  width: min(560px, calc(100vw - 280px)) !important;
+  z-index: 10002 !important;
+}
+
+html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="youtube"]
+  ytd-masthead #center {
+  position: fixed !important;
+  left: 50% !important;
+  top: 36vh !important;
+  transform: translateX(-50%) scale(1.14) !important;
+  transform-origin: top center !important;
+  width: min(560px, 82vw) !important;
+  z-index: 10002 !important;
+}
+
 /* ============================================================================
  * Platform 1: Bilibili (bilibili.com)
  * ============================================================================ */
@@ -94,6 +196,8 @@ html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-home_feed="tru
   .bili-header__channel,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-home_feed="true"][data-ff-page="home"]
   .header-channel,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-home_feed="true"][data-ff-page="home"]
+  .palette-button-outer,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-home_feed="true"][data-ff-page="home"]
   .palette-button-wrap,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-home_feed="true"][data-ff-page="home"]
@@ -116,11 +220,19 @@ html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-video_recom="t
   display: none !important;
 }
 
-/* Preserve layout box for Bilibili ending overlay cancel/countdown controls */
+/* Preserve layout box for Bilibili ending overlay; JS keeps cancel/countdown controls visible */
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-video_recom="true"]
   .bpx-player-ending-related {
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-video_recom="true"]
+  .bpx-player-ending-related-item-cancel,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-video_recom="true"]
+  .bpx-player-ending-related-item-countdown {
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-comments="true"]
@@ -129,6 +241,8 @@ html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-comments="true
   #comment-module,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-comments="true"]
   bili-comments,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-comments="true"]
+  iframe[name="DMdl"],
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-comments="true"]
   .bili-comment-container,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-comments="true"]
@@ -156,20 +270,30 @@ html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-search_recom="
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-search_recom="true"]
   .nav-search-keyword::placeholder,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-search_recom="true"]
-  input.search-input-el::placeholder {
+  input.search-input-el::placeholder,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-search_recom="true"]
+  #nav-searchform input::placeholder {
   color: transparent !important;
   opacity: 0 !important;
 }
 
-/* Space-preserving hide on left navbar entries so search bar & logo stay anchored */
+/* Space-preserving hide on left navbar entries + suppress 首页 hover dropdown (BiliFocus v2.3.3+) */
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
   .left-entry > li:not(:first-child),
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
+  .left-entry > li:first-child > a:first-child > div:nth-child(2),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
   .left-entry > .left-entry-main > :not(:first-child),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
+  .left-entry > .left-entry-main > .home-page-entry > .v-popover:not(.v-popover-wrap),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
+  .left-entry > li:first-child > .is-bottom-start,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
   ul[class*="BiliHeaderV3_leftEntry"] > li:not(:first-child),
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
-  .nav-link-ul.mini > li:nth-child(n + 3) {
+  .nav-link-ul.mini > li:nth-child(n + 3),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractions="true"]
+  #prehold-nav-vm > div > div:nth-of-type(n + 3):nth-of-type(-n + 16) {
   visibility: hidden !important;
   pointer-events: none !important;
 }
@@ -183,6 +307,62 @@ html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_distractio
   display: none !important;
 }
 
+/* Bilibili Right Nav Granular Toggles (space-preserving, supports legacy & wrapped .right-entry__main) */
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_membership="true"]
+  div.vip-wrap,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_membership="true"]
+  .right-entry > .right-entry__main > .vip-entry {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_messages="true"]
+  .right-entry > :nth-child(3):not(.right-entry__main),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_messages="true"]
+  .right-entry > .right-entry__main > :is(.message-entry, :has(> [data-idx="message"])) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_dongtai="true"]
+  .right-entry > :nth-child(4):not(.right-entry__main),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_dongtai="true"]
+  .right-entry > .right-entry__main > :is(.dynamic-entry, :has(> [data-idx="dynamic"])) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_favourites="true"]
+  .right-entry > :nth-child(5):not(.right-entry__main),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_favourites="true"]
+  .right-entry > .right-entry__main > :is(.favorite-entry, :has(> [data-idx="fav"])) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_history="true"]
+  .right-entry > :nth-child(6):not(.right-entry__main),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_history="true"]
+  .right-entry > .right-entry__main > :is(.history-entry, :has(> [data-idx="history"])) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_tougao="true"]
+  .right-entry > :nth-child(7):not(.right-entry__main),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_tougao="true"]
+  .right-entry > :nth-child(8):not(.right-entry__main),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_tougao="true"]
+  .right-entry .header-upload-entry,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_tougao="true"]
+  .right-entry > .right-entry__main > .upload-entry,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-nav_tougao="true"]
+  .right-entry > .right-entry__main > :is(:has(> a[href*="//member.bilibili.com/platform/home"]), :has(> [data-idx="creation"])) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Ads & Promo (banner collapse + layout-preserving ad-card placeholder) */
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
   #slide_ad,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
@@ -192,28 +372,76 @@ html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="tru
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
   .adcard-content,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .ad-img,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .adcard,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
   .bili-dyn-ads,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
   div.video-page-game-card-small,
 html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
-  div.section.game,
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
-  .bili-video-card:has(.bili-video-card__stats--ad),
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
-  .bili-feed-card:has(a[href*="ad_card"]) {
+  div.section.game {
   display: none !important;
 }
 
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-video-card:has(.bili-video-card__stats--ad),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-feed-card:has(a[href*="ad_card"]),
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-feed-card:has(div.bili-video-card__image--link):has(.bili-video-card__stats > .bili-video-card__stats--text):has(.bili-video-card__info--owner.disable-hover) {
+  position: relative !important;
+  pointer-events: none !important;
+  background: rgba(148, 163, 184, 0.12) !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-video-card:has(.bili-video-card__stats--ad) > *,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-feed-card:has(a[href*="ad_card"]) > *,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-feed-card:has(div.bili-video-card__image--link):has(.bili-video-card__stats > .bili-video-card__stats--text):has(.bili-video-card__info--owner.disable-hover) > * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-video-card:has(.bili-video-card__stats--ad)::after,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-feed-card:has(a[href*="ad_card"])::after,
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"]
+  .bili-feed-card:has(div.bili-video-card__image--link):has(.bili-video-card__stats > .bili-video-card__stats--text):has(.bili-video-card__info--owner.disable-hover)::after {
+  content: "已屏蔽推广" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: rgba(100, 116, 139, 0.72) !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+}
+
 /* ============================================================================
- * Platform 2: YouTube (youtube.com)
+ * Platform 2: YouTube (youtube.com — desktop ytd & mobile ytm)
  * ============================================================================ */
 
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-home_feed="true"]
   ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-home_feed="true"]
+  ytd-browse[page-subtype="home"] .ytd-rich-grid-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-home_feed="true"]
   ytd-browse[page-subtype="home"] #contents,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-home_feed="true"]
+  ytd-browse[role="main"]:not([page-subtype]):not(:has(#header #page-header-container)):has(ytd-feed-filter-chip-bar-renderer) .ytd-rich-grid-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-home_feed="true"]
   div#home-page-skeleton,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-home_feed="true"]
+  #masthead-ad.ytd-rich-grid-renderer,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-home_feed="true"]
   div[tab-identifier="FEwhat_to_watch"] {
   display: none !important;
@@ -225,6 +453,8 @@ html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-video_sidebar="
   #related.ytd-watch-flexy,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-video_sidebar="true"]
   #items.ytd-watch-next-secondary-results-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-video_sidebar="true"]
+  .ytd-watch-grid > #contents,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-video_sidebar="true"]
   ytm-item-section-renderer[section-identifier="related-items"] {
   display: none !important;
@@ -259,6 +489,8 @@ html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
   ytd-compact-video-renderer:has(a[href*="/shorts/"]),
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
+  ytd-notification-renderer:has(> a[href^="/shorts/"]),
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
   .ytd-search grid-shelf-view-model,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
   #player-shorts-container,
@@ -267,7 +499,13 @@ html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
   .ytd-shorts,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
-  ytm-reel-shelf-renderer {
+  ytm-reel-shelf-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
+  ytm-rich-grid-renderer.is_shorts,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
+  ytm-video-with-context-renderer:has(a[href*="/shorts/"]),
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-shorts="true"]
+  ytm-pivot-bar-renderer > ytm-pivot-bar-item-renderer:has(.pivot-shorts) {
   display: none !important;
 }
 
@@ -280,7 +518,9 @@ html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-endscreen_cards
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-endscreen_cards="true"]
   .ytp-ce-hide-button-container,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-endscreen_cards="true"]
-  .autonav-endscreen,
+  .ytp-mweb-endscreen-play-next,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-endscreen_cards="true"]
+  .ytp-mweb-endscreen-play-previous,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-endscreen_cards="true"]
   .ytp-pause-overlay {
   display: none !important;
@@ -308,6 +548,10 @@ html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trendin
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trending="true"]
   ytd-browse[page-subtype="trending"],
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trending="true"]
+  div[tab-identifier="FEexplore"],
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trending="true"]
+  div[tab-identifier="FEtrending"],
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trending="true"]
   #sections > ytd-guide-section-renderer:has(a[href^="/feed/trending"]),
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trending="true"]
   #sections > ytd-guide-section-renderer:has(a[href^="/feed/storefront"]),
@@ -315,6 +559,61 @@ html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trendin
   #primary > .ytd-two-column-search-results-renderer ytd-shelf-renderer,
 html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-explore_trending="true"]
   #primary > .ytd-two-column-search-results-renderer ytd-horizontal-card-list-renderer {
+  display: none !important;
+}
+
+/* YouTube Autoplay, Mix/Promos, Notifications, Home Redirect (Unhook-inspired) */
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-disable_autoplay="true"]
+  .autonav-endscreen,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-disable_autoplay="true"]
+  button[data-tooltip-target-id="ytp-autonav-toggle-button"],
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-disable_autoplay="true"]
+  .ytm-autonav-bar,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-disable_autoplay="true"]
+  .ytm-autonav-toggle-button-container,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-disable_autoplay="true"]
+  ytd-watch-flexy:not([playlist]) .ytp-chrome-controls .ytp-next-button {
+  display: none !important;
+}
+
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  ytd-radio-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  ytd-compact-radio-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  ytd-rich-item-renderer:has(a[href*="start_radio=1"]),
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  .ytp-videowall-still[data-is-mix="true"],
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  ytd-merch-shelf-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  ytd-mealbar-promo-renderer[dialog],
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  ytd-primetime-promo-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  #offer-module,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  #ticket-shelf,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  #donation-shelf,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  .mealbar-promo-renderer,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-mix_promos="true"]
+  #surveys {
+  display: none !important;
+}
+
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-notifications="true"]
+  #buttons.ytd-masthead > ytd-notification-topbar-button-renderer.ytd-masthead,
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-notifications="true"]
+  ytd-notification-topbar-button-shape-renderer {
+  display: none !important;
+}
+
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-redirect_home="true"]
+  .yt-simple-endpoint[href="/"],
+html[data-ff-site="youtube"][data-ff-active="true"][data-ff-hide-redirect_home="true"]
+  .yt-simple-endpoint[href^="/index"] {
   display: none !important;
 }
 
@@ -344,7 +643,11 @@ html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-hot_list="true"]
 html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-hot_list="true"]
   .AppHeader a[href*="/hot"],
 html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-hot_list="true"]
-  .AppHeader-Tabs a[href*="/hot"] {
+  .AppHeader-Tabs a[href*="/hot"],
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-hot_list="true"]
+  .SearchSideBar [class*="HotSearch"],
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-hot_list="true"]
+  .SearchSideBar .Card:has(a[href*="/hot"]) {
   display: none !important;
 }
 
@@ -355,6 +658,8 @@ html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="tr
 html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="true"]
   .Question-sideColumn,
 html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="true"]
+  .SearchSideBar,
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="true"]
   .Topstory-container > div[data-za-detail-view-path-module="RightSideBar"],
 html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="true"]
   .Post-SideActions {
@@ -364,7 +669,9 @@ html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="tr
 html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="true"]
   .Topstory-mainColumn,
 html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="true"]
-  .Question-mainColumn {
+  .Question-mainColumn,
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-right_sidebar="true"]
+  .SearchMain {
   margin-left: auto !important;
   margin-right: auto !important;
 }
@@ -410,8 +717,33 @@ html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-ads_video="true"]
   display: none !important;
 }
 
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-nav_zhida="true"]
+  .AppHeader a[href*="zhida.zhihu.com"],
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-nav_zhida="true"]
+  .AppHeader-Tabs li:has(a[href*="zhida"]) {
+  display: none !important;
+}
+
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-nav_vip_explore="true"]
+  .AppHeader-Tabs li:has(a[href*="/education"]),
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-nav_vip_explore="true"]
+  .AppHeader-Tabs li:has(a[href*="/xen/market"]),
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-nav_vip_explore="true"]
+  .AppHeader-Tabs li:has(a[href*="/explore"]),
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-nav_vip_explore="true"]
+  .AppHeader-Tabs li:has(a[href*="/question/waiting"]) {
+  display: none !important;
+}
+
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-notification_badge="true"]
+  .PushNotifications-count,
+html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-notification_badge="true"]
+  .Messages-count {
+  display: none !important;
+}
+
 /* ============================================================================
- * Platform 4: 小红书 (xiaohongshu.com)
+ * Platform 4: 小红书 (xiaohongshu.com — supports both classic & AI-mode UI)
  * ============================================================================ */
 
 /* Scoped strictly to home/explore so /search_result and /user remain visible */
@@ -428,21 +760,70 @@ html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-home_feed="
   display: none !important;
 }
 
+/* Live feed & /livelist page blocking */
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-live_feed="true"]
+  .xhs-live-list-container,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-live_feed="true"]
+  #liveList,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-live_feed="true"]
+  .liveList-container,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-live_feed="true"]
+  section.live-item,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-live_feed="true"]
+  section.note-item:has(.live-indicator),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-live_feed="true"]
+  section.note-item:has(.live-indicator-wrapper),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-live_feed="true"]
+  .suggestion-item:has(.xhs-suggestion-live-text) {
+  display: none !important;
+}
+
+/* Search suggestions, "猜你想搜" (both AI-mode & classic), hotspots, and placeholder text */
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .suggestion-section,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .ai-might-ask-container,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .ai-dropdown-panel:not(:has(.history-item)):not(:has(.ai-sug-container .sug-item)),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .sug-container-wrapper.query-trending,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .sug-container.query-trending,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .sug-item.query-trending,
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
   .sug-box,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .hotspot-list,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  [class*="hotspot"],
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .query-note-wrapper,
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
   .search-recommend,
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
   [class*="predict-word"],
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
-  .hot-search-container {
+  [class*="related-search"],
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .hot-search-container,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .sug-container-wrapper:not(:has(.history-item)):not(:has(.sug-item:not(.query-trending))) {
   display: none !important;
 }
 
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
   .search-input::placeholder,
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
-  input#search-input::placeholder {
+  input#search-input::placeholder,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  textarea#search-input::placeholder,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  textarea[name="aiSearchTextarea"]::placeholder,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .wendian-wrapper textarea::placeholder,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-search_suggest="true"]
+  .textarea-wrapper textarea::placeholder {
   color: transparent !important;
   opacity: 0 !important;
 }
@@ -463,7 +844,11 @@ html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-notificatio
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-notification_badge="true"]
   .reds-badge,
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-notification_badge="true"]
-  a[href="/notification"] .count {
+  a[href="/notification"] .count,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-notification_badge="true"]
+  .side-bar .badge-container [class*="badge"],
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-notification_badge="true"]
+  .side-bar .badge-container .red-dot {
   display: none !important;
 }
 
@@ -472,7 +857,94 @@ html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-promos_floa
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-promos_floating="true"]
   [class*="download-app"],
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-promos_floating="true"]
-  .floating-btn-sets {
+  .floating-btn-sets,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-promos_floating="true"]
+  .side-bar .app-info {
+  display: none !important;
+}
+
+/* Xiaohongshu Granular Left Sidebar Controls (CSS structural + JS semantic tag fallback) */
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_diandian="true"]
+  .side-bar li:has(a[href*="/ai_chat"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_diandian="true"]
+  .side-bar li:has(use[href*="#aiChatNormal"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_diandian="true"]
+  [data-ff-xhs-nav="diandian"],
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_diandian="true"]
+  [class*="wendian-btn"],
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_diandian="true"]
+  button:has(.wendian-btn__text),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_diandian="true"]
+  div:has(> .wendian-btn__text) {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_red="true"]
+  .side-bar li:has(a[href*="/red_video"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_red="true"]
+  .side-bar li:has(use[href*="#red"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_red="true"]
+  [data-ff-xhs-nav="red"],
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_red="true"]
+  #redContainer {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_live="true"]
+  .side-bar li:has(a[href*="/livelist"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_live="true"]
+  .side-bar li:has(use[href*="#live"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_live="true"]
+  [data-ff-xhs-nav="live"] {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_publish="true"]
+  .side-bar li:has(a[href*="creator.xiaohongshu.com"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_publish="true"]
+  .side-bar li:has(use[href*="#creator"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_publish="true"]
+  [data-ff-xhs-nav="publish"] {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_notification="true"]
+  .side-bar li:has(a[title="通知"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_notification="true"]
+  .side-bar li:has(a[href*="/notification"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_notification="true"]
+  .side-bar li:has(use[href*="#notification"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_notification="true"]
+  [data-ff-xhs-nav="notification"] {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_messages="true"]
+  .side-bar li:has(a[href*="/chat"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_messages="true"]
+  .side-bar li:has(use[href*="#im_chat_tab"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_messages="true"]
+  [data-ff-xhs-nav="messages"] {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_profile="true"]
+  .side-bar .bottom-menu-component,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_profile="true"]
+  .side-bar li:has(a[href*="/user/profile"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_profile="true"]
+  .side-bar li:has(use[href*="#me"]),
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_profile="true"]
+  [data-ff-xhs-nav="profile"] {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_more="true"]
+  .side-bar #explore-guide-menu,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_more="true"]
+  .side-bar .information-container,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-side_more="true"]
+  [data-ff-xhs-nav="more"] {
   display: none !important;
 }
 
@@ -551,5 +1023,23 @@ html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-notification_ba
   header[role="banner"] nav[role="navigation"] a svg + div[aria-label],
 html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-notification_badge="true"]
   [data-rail-overflow] nav a span[aria-hidden="true"].relative > :not(:first-child) {
+  display: none !important;
+}
+
+html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-nav_communities="true"]
+  header[role="banner"] a[href*="/communities"],
+html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-nav_communities="true"]
+  header[role="banner"] a[href*="/lists"],
+html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-nav_communities="true"]
+  [data-testid="AppTabBar_Communities_Link"] {
+  display: none !important;
+}
+
+html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-nav_messages="true"]
+  header[role="banner"] [data-testid="AppTabBar_DirectMessage_Link"],
+html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-nav_messages="true"]
+  header[role="banner"] a[href="/messages"],
+html[data-ff-site="twitter"][data-ff-active="true"][data-ff-hide-nav_messages="true"]
+  [data-testid="DMDrawer"] {
   display: none !important;
 }
