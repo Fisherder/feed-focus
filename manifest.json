@@ -8,6 +8,10 @@
     "storage",
     "tabs"
   ],
+  "options_ui": {
+    "page": "settings/index.html",
+    "open_in_tab": true
+  },
   "host_permissions": [
     "*://*.bilibili.com/*",
     "*://*.youtube.com/*",

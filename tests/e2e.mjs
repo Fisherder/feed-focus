@@ -406,49 +406,75 @@ async function runMockSuite() {
     assert.equal(migratedV1.sites.xiaohongshu.modules.side_diandian, true);
     assert.equal(migratedV1.sites.xiaohongshu.modules.side_publish, false);
 
+    // Verify minimalist Popup layout: removed clutter elements are absent, gear button exists
+    for (const removedSel of [
+      "#global-toggle",
+      "#keyword-btn",
+      "#theme-btn",
+      "#site-toggle",
+      "#paused-overlay",
+      "#global-status-badge",
+      ".brand-sub",
+    ]) {
+      assert.equal(await popupPage.locator(removedSel).count(), 0, `${removedSel} should be removed from minimalist popup`);
+    }
+    assert.equal(await popupPage.locator("#settings-btn").count(), 1, "Popup header should have settings gear button");
+
     const tabCount = await popupPage.locator("#site-tabs .site-tab").count();
     assert.equal(tabCount, 5, "Expected 5 site tabs in popup");
 
-    const expectedCounts = {
+    const expectedCheckboxCounts = {
       bilibili: 12,
       youtube: 10,
       zhihu: 9,
-      xiaohongshu: 15,
+      xiaohongshu: 14,
       twitter: 8,
     };
 
-    for (const [siteId, expectedModCount] of Object.entries(expectedCounts)) {
+    for (const [siteId, expectedModCount] of Object.entries(expectedCheckboxCounts)) {
       await popupPage.locator(`.site-tab[data-site="${siteId}"]`).click();
       const count = await popupPage.locator("#module-list input[data-module-key]").count();
-      assert.equal(count, expectedModCount, `${siteId} module count mismatch`);
+      assert.equal(count, expectedModCount, `${siteId} checkbox count mismatch`);
     }
 
-    // Collapsible group expand/collapse on Xiaohongshu sidebar group
+    // Xiaohongshu footer featured switch (clean_search_home) & collapsible sidebar group
     await popupPage.locator('.site-tab[data-site="xiaohongshu"]').click();
+    const xhsCleanBtn = popupPage.locator('#site-footer .footer-mode-btn[data-module-key="clean_search_home"]');
+    assert.equal(await xhsCleanBtn.count(), 1, "Xiaohongshu should render clean_search_home footer switch");
+    assert.equal(await xhsCleanBtn.getAttribute("aria-checked"), "true");
+    await xhsCleanBtn.click();
+    assert.equal(await xhsCleanBtn.getAttribute("aria-checked"), "false");
+    await xhsCleanBtn.click();
+    assert.equal(await xhsCleanBtn.getAttribute("aria-checked"), "true");
+
     const xhsGroupToggle = popupPage.locator('[data-group-toggle="sidebar"]');
     assert.equal(await xhsGroupToggle.getAttribute("aria-expanded"), "false");
     await xhsGroupToggle.click();
     assert.equal(await xhsGroupToggle.getAttribute("aria-expanded"), "true");
 
-    // Select All / Select None / Reset Default on bilibili
+    const clickPopupMenuAction = async (selector) => {
+      await popupPage.locator("#choices-menu-btn").click();
+      await popupPage.locator("#choices-menu").waitFor({ state: "visible" });
+      await popupPage.locator(selector).click();
+      await popupPage.waitForTimeout(100);
+    };
+
+    // Select All / Select None / Reset Default via corner ⋯ menu on bilibili
     await popupPage.locator('.site-tab[data-site="bilibili"]').click();
-    await popupPage.locator("#btn-select-all").click();
-    await popupPage.waitForTimeout(100);
+    await clickPopupMenuAction("#btn-select-all");
     let stored = await worker.evaluate(
       () => new Promise((r) => chrome.storage.local.get(["ff_settings"], (res) => r(res.ff_settings)))
     );
     assert.equal(stored.sites.bilibili.modules.comments, true);
     assert.equal(stored.sites.bilibili.modules.nav_messages, true);
 
-    await popupPage.locator("#btn-select-none").click();
-    await popupPage.waitForTimeout(100);
+    await clickPopupMenuAction("#btn-select-none");
     stored = await worker.evaluate(
       () => new Promise((r) => chrome.storage.local.get(["ff_settings"], (res) => r(res.ff_settings)))
     );
     assert.equal(stored.sites.bilibili.modules.home_feed, false);
 
-    await popupPage.locator("#btn-reset-site").click();
-    await popupPage.waitForTimeout(100);
+    await clickPopupMenuAction("#btn-reset-site");
     stored = await worker.evaluate(
       () => new Promise((r) => chrome.storage.local.get(["ff_settings"], (res) => r(res.ff_settings)))
     );
@@ -456,7 +482,22 @@ async function runMockSuite() {
     assert.equal(stored.sites.bilibili.modules.comments, false);
     assert.equal(stored.sites.bilibili.modules.nav_membership, true);
     assert.equal(stored.sites.bilibili.modules.nav_messages, false);
-    console.log("PASS: Popup 5-platform tabs, collapsible groups & batch controls");
+    console.log("PASS: Minimalist Popup 5-platform tabs, footer mode switch, collapsible groups & ⋯ menu");
+
+    // Open dedicated Settings page (secondary controls live here)
+    const settingsPage = await context.newPage();
+    settingsPage.on("pageerror", (err) => pageErrors.push(`settings: ${err.message}`));
+    await settingsPage.goto(`chrome-extension://${extensionId}/settings/index.html`, {
+      waitUntil: "domcontentloaded",
+    });
+    await settingsPage.waitForSelector("#general:not([hidden])");
+
+    // Theme selector syncs between Settings page and Popup
+    await settingsPage.locator("#theme-select").selectOption("light");
+    await popupPage.waitForFunction(() => document.documentElement.getAttribute("data-theme") === "light");
+    await settingsPage.locator("#theme-select").selectOption("auto");
+    await popupPage.waitForFunction(() => document.documentElement.getAttribute("data-theme") === "auto");
+    console.log("PASS: Settings page loaded & theme synced to Popup");
 
     // 3. Bilibili: home, right-nav granular toggle, ending cancel button preservation, keyword blocking
     const biliHome = await context.newPage();
@@ -480,7 +521,7 @@ async function runMockSuite() {
     await biliHome.waitForFunction(
       () => getComputedStyle(document.querySelector(".right-entry__main > .message-entry")).visibility === "hidden"
     );
-    await popupPage.locator("#btn-reset-site").click();
+    await clickPopupMenuAction("#btn-reset-site");
 
     // Bilibili video page: ending-related hidden, cancel/countdown preserved!
     const biliVideo = await context.newPage();
@@ -493,26 +534,26 @@ async function runMockSuite() {
     assert.equal(await getVisibility(biliVideo, ".bpx-player-ending-related-item-cancel"), "visible");
     assert.equal(await getVisibility(biliVideo, ".bpx-player-ending-related-item-countdown"), "visible");
 
-    // Keyword/Regex blocking on Bilibili search page
+    // Keyword/Regex blocking via dedicated Settings page (#blocking) on Bilibili search page
     const biliSearch = await context.newPage();
     await biliSearch.goto("https://search.bilibili.com/all?keyword=test", {
       waitUntil: "domcontentloaded",
     });
     await biliSearch.waitForSelector('html[data-ff-active="true"]');
-    await popupPage.locator("#keyword-btn").click();
-    await popupPage.locator("#keyword-textarea").fill("震惊\n/^Rust/i");
-    await popupPage.locator("#btn-keyword-save").click();
+    await settingsPage.locator('.side-nav a[data-section="blocking"]').click();
+    await settingsPage.waitForSelector("#blocking:not([hidden])");
+    await settingsPage.locator("#keyword-textarea").fill("震惊\n/^Rust/i");
+    await settingsPage.locator("#btn-keyword-save").click();
     await biliSearch.waitForFunction(
       () =>
         document.getElementById("card-kw-hit").classList.contains("ff-keyword-blocked-card") &&
         document.getElementById("card-kw-safe").classList.contains("ff-keyword-blocked-card")
     );
-    await popupPage.locator("#btn-keyword-clear").click();
+    await settingsPage.locator("#btn-keyword-clear").click();
     await biliSearch.waitForFunction(
       () => !document.getElementById("card-kw-hit").classList.contains("ff-keyword-blocked-card")
     );
-    await popupPage.locator("#btn-keyword-back").click();
-    console.log("PASS: Bilibili right-nav granular, ending cancel preserve & keyword/regex blocking");
+    console.log("PASS: Bilibili right-nav granular, ending cancel preserve & Settings keyword/regex blocking");
 
     // 4. YouTube: home, mix_promos, autoplay click-disable, title unread count
     const ytHome = await context.newPage();
@@ -609,7 +650,7 @@ async function runMockSuite() {
     await xhsHome.waitForFunction(
       () => getComputedStyle(document.getElementById("nav-msg")).display === "none"
     );
-    await popupPage.locator("#btn-reset-site").click();
+    await clickPopupMenuAction("#btn-reset-site");
 
     // Xiaohongshu /livelist page blocking
     const xhsLive = await context.newPage();
@@ -649,9 +690,26 @@ async function runMockSuite() {
     );
     assert.equal(await getDisplay(xHome, 'header[role="banner"] a[href*="grok"]'), "none");
 
-    // 8. Master switch live restore across open tabs (including AI textarea placeholder restore)
-    await popupPage.locator("#global-toggle").click({ force: true });
-    await popupPage.waitForSelector("#paused-overlay:not([hidden])");
+    // 8. Per-site toggle in Settings (#sites) + Global Master Switch in Settings (#general) & Popup resume banner
+    await settingsPage.locator('.side-nav a[data-section="sites"]').click();
+    await settingsPage.waitForSelector("#sites:not([hidden])");
+    await settingsPage.locator('input[data-site-toggle="zhihu"]').click({ force: true });
+    await zhihuHome.waitForFunction(
+      () => getComputedStyle(document.querySelector(".Topstory-content")).display !== "none"
+    );
+    assert.equal(await getDisplay(biliHome, ".bili-feed4-layout"), "none", "Disabling Zhihu must not affect Bilibili");
+    await popupPage.locator('.site-tab[data-site="zhihu"]').click();
+    await popupPage.waitForSelector("#paused-notice:not([hidden])");
+    await popupPage.locator("#paused-resume-btn").click();
+    await popupPage.locator("#paused-notice").waitFor({ state: "hidden" });
+    await zhihuHome.waitForFunction(
+      () => getComputedStyle(document.querySelector(".Topstory-content")).display === "none"
+    );
+
+    await settingsPage.locator('.side-nav a[data-section="general"]').click();
+    await settingsPage.waitForSelector("#general:not([hidden])");
+    await settingsPage.locator("#global-enabled").click({ force: true });
+    await popupPage.waitForSelector("#paused-notice:not([hidden])");
 
     await Promise.all([
       biliHome.waitForFunction(
@@ -667,12 +725,12 @@ async function runMockSuite() {
     assert.equal(await xhsHome.locator("#search-input").getAttribute("placeholder"), "apple健康新功能");
     assert.equal(await biliHome.locator(".nav-search-input").getAttribute("placeholder"), "大家都在搜：某热点");
 
-    await popupPage.locator("#resume-global-btn").click();
-    await popupPage.locator("#paused-overlay").waitFor({ state: "hidden" });
+    await popupPage.locator("#paused-resume-btn").click();
+    await popupPage.locator("#paused-notice").waitFor({ state: "hidden" });
     await xhsLive.waitForFunction(
       () => getComputedStyle(document.querySelector(".xhs-live-list-container")).display === "none"
     );
-    console.log("PASS: Global Master Switch live restore/re-hide");
+    console.log("PASS: Settings per-site toggle, Global Master Switch & Popup resume banner");
 
     assert.equal(workerErrors.length, 0, `Worker errors: ${workerErrors.join("; ")}`);
     assert.equal(pageErrors.length, 0, `Page errors: ${pageErrors.join("; ")}`);

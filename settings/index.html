@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FeedFocus 设置</title>
+    <link rel="icon" href="../icons/icon-32.png" />
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="#general">
+        <img src="../icons/icon-48.png" alt="" />
+        <span>FeedFocus</span>
+      </a>
+      <span class="header-sep">设置</span>
+      <output id="save-status" class="save-status" role="status" aria-live="polite"></output>
+    </header>
+
+    <div class="layout">
+      <nav class="side-nav" aria-label="设置分类">
+        <a href="#general" data-section="general" aria-current="page">常规</a>
+        <a href="#sites" data-section="sites">站点管理</a>
+        <a href="#blocking" data-section="blocking">关键词屏蔽</a>
+        <a href="#about" data-section="about">数据与关于</a>
+      </nav>
+
+      <main class="content">
+        <section id="general" aria-labelledby="general-title">
+          <h1 id="general-title">常规</h1>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">启用 FeedFocus 全局屏蔽</div>
+              <div class="setting-desc">关闭后将暂停所有支持站点的屏蔽规则，随时可重新开启</div>
+            </div>
+            <input id="global-enabled" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <div class="setting-row">
+            <div class="setting-text">
+              <label class="setting-title" for="theme-select">界面外观</label>
+              <div class="setting-desc">控制扩展弹窗与设置页的明暗主题</div>
+            </div>
+            <select id="theme-select">
+              <option value="auto">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+          </div>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">按 <kbd>/</kbd> 键快速聚焦搜索框</div>
+              <div class="setting-desc">在非输入状态下按下 / 键直接跳转至当前页面的搜索框</div>
+            </div>
+            <input id="slash-search" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">进入首页时短暂提示</div>
+              <div class="setting-desc">在首页右下角显示 2 秒自动消失的轻量提示胶囊（默认关闭）</div>
+            </div>
+            <input id="show-hint" class="switch" type="checkbox" role="switch" />
+          </label>
+        </section>
+
+        <section id="sites" hidden aria-labelledby="sites-title">
+          <div class="section-head">
+            <h1 id="sites-title">站点管理</h1>
+            <button id="btn-reset-all-sites" class="btn" type="button">全部恢复默认</button>
+          </div>
+          <p class="section-note">可按站点单独暂停或启用屏蔽，各站点内部模块开关在浏览器扩展弹窗中快速切换。</p>
+          <div id="sites-list" class="sites-list"></div>
+        </section>
+
+        <section id="blocking" hidden aria-labelledby="blocking-title">
+          <h1 id="blocking-title">关键词屏蔽</h1>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">启用跨平台关键词 / 正则卡片屏蔽</div>
+              <div class="setting-desc">对 Bilibili、YouTube、知乎、小红书、X 的信息流和搜索卡片标题生效</div>
+            </div>
+            <input id="keyword-enabled" class="switch" type="checkbox" role="switch" />
+          </label>
+
+          <div class="editor-block">
+            <label class="field-label" for="keyword-textarea">
+              <span>屏蔽规则列表</span>
+              <small>每行一条：普通关键词（忽略大小写）或 <code>/正则/i</code>，<code>#</code> 开头为注释</small>
+            </label>
+            <textarea
+              id="keyword-textarea"
+              rows="10"
+              spellcheck="false"
+              placeholder="例如：&#10;震惊&#10;直播带货&#10;/^【广告】/i"
+            ></textarea>
+            <div class="editor-footer">
+              <span id="keyword-status" class="keyword-status">当前共 0 条有效规则</span>
+              <div class="btn-group">
+                <button id="btn-keyword-clear" class="btn" type="button">清空</button>
+                <button id="btn-keyword-save" class="btn btn-primary" type="button">保存规则</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="about" hidden aria-labelledby="about-title">
+          <h1 id="about-title">数据与关于</h1>
+
+          <div class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">导出配置</div>
+              <div class="setting-desc">将当前所有站点开关与关键词规则导出为 JSON 文件</div>
+            </div>
+            <button id="btn-export" class="btn" type="button">导出 JSON</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-text">
+              <div class="setting-title">导入配置</div>
+              <div class="setting-desc">从之前导出的 JSON 备份恢复设置</div>
+            </div>
+            <div>
+              <input id="import-file-input" type="file" accept="application/json" hidden />
+              <button id="btn-import" class="btn" type="button">导入 JSON</button>
+            </div>
+          </div>
+
+          <div class="about-meta">
+            <p>FeedFocus 专注流 · <span id="ext-version"></span></p>
+            <p>配置通过 Chrome / Edge Storage 自动持久化并在同账号设备间同步。</p>
+            <p><a href="https://github.com/Fisherder/feed-focus" target="_blank" rel="noopener noreferrer">GitHub 仓库</a></p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="../shared/sites-config.js"></script>
+    <script src="settings.js"></script>
+  </body>
+</html>

@@ -114,4 +114,30 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   await updateActionForTab(tabId, changeInfo.url || tab?.url || "", settings);
 });
 
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type !== "FF_OPEN_SETTINGS") return false;
+  (async () => {
+    const baseUrl = chrome.runtime.getURL("settings/index.html");
+    const section = typeof message.section === "string" && message.section ? `#${message.section}` : "#general";
+    const targetUrl = `${baseUrl}${section}`;
+    const tabs = await chrome.tabs.query({}).catch(() => []);
+    const existing = tabs.find(
+      (t) =>
+        typeof t.url === "string" &&
+        t.url.split("#")[0] === baseUrl &&
+        Boolean(t.incognito) === Boolean(sender?.tab?.incognito)
+    );
+    if (existing && typeof existing.id === "number") {
+      await chrome.tabs.update(existing.id, { active: true, url: targetUrl });
+      if (typeof existing.windowId === "number") {
+        await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+      }
+    } else {
+      await chrome.tabs.create({ url: targetUrl });
+    }
+    sendResponse({ ok: true });
+  })().catch(() => sendResponse({ ok: false }));
+  return true;
+});
+
 ensureInitialized().then(syncActionState);

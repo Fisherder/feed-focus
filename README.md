@@ -20,10 +20,11 @@
   - **占位防错位**：信息流广告卡与关键词屏蔽卡保留网格占位并覆以提示层，避免多列瀑布流错位。
 - **高阶专注体验**：可折叠导航分组精细控制（如右上角导航逐项启停）、清爽搜索首页模式（居中搜索框）、关键词/正则卡片屏蔽、`/` 快捷键聚焦搜索框。
 
-### 3. FeedFocus 融合架构（v1.1.0）
+### 3. FeedFocus 融合架构
 1. **同步 `localStorage` 快照 + 主题自适应 Pre-paint 门控 + BFCache 恢复**：首次访问通过 180ms 兜底门控防闪白；二次访问 `< 1ms` 同步写入 `<html data-ff-active="true" data-ff-hide-*="true">`，彻底消除闪烁。
-2. **SPA 路由作用域隔离（`data-ff-page="home|live|red_video|search|watch|detail|explore|..."`）**：精准隔离首页、直播广场、搜索结果页与详情页，防止共用容器误伤。
-3. **双层存储与实时广播**：`chrome.storage.local` + `chrome.storage.sync` 协同持久化（跨设备同步并自动兼容 `v1/v2 -> v3` 迁移），Popup 变更实时广播至所有匹配标签页，全部 `MutationObserver` 均按作用域隔离并采用 `rAF` 节流。
+2. **SPA 路由作用域隔离（`data-ff-page="home|live|red_video|clean_search|search|watch|detail|explore|..."`）**：精准隔离首页、直播广场、清爽搜索页、搜索结果页与详情页，防止共用容器误伤。
+3. **双层存储与实时广播**：`chrome.storage.local` + `chrome.storage.sync` 协同持久化（跨设备同步并自动兼容旧版迁移），Popup 与设置页变更实时广播至所有匹配标签页，全部 `MutationObserver` 均按作用域隔离并采用 `rAF` 节流。
+4. **极简弹窗 + 独立设置页分离**：扩展弹窗仅保留核心站点切换、单行圆形勾选列表、可折叠次级分组、角落 `⋯` 快捷操作与特色模式开关（如小红书「清爽搜索模式」）；全局总开关、单站点启停、外观主题、`/` 快捷键、首页提示、跨平台关键词词库与 JSON 导入导出统一收纳在独立设置页（`settings/index.html`）。
 
 ---
 
@@ -37,36 +38,28 @@
 | **小红书** | `*.xiaohongshu.com` | **信息流与搜索净化**：`clean_search_home` 清爽搜索首页（开，打开首页自动跳转官方 `/browser_extension` 极简搜索页并隐藏「大家都在搜」，点左上角 Logo 可回原首页）、`home_feed` 原首页发现瀑布流（开）、`live_feed` 直播广场 `/livelist` 与直播卡片（开）、`search_suggest` 猜你想搜/热搜榜/AI 搜索 `<textarea>` 引导词与空下拉面板（开，保留搜索历史）、`comments` 笔记评论区（关）、`notification_badge` 未读红点与标题计数（开）、`promos_floating` App 下载横幅/悬浮杂项/备案栏（开）<br>**左侧边栏入口（可折叠，按需逐项屏蔽）**：`side_diandian` 点点 AI + 问点点按钮（开）、`side_red` RED 视频入口与 `/red_video` 流（开）、`side_live` 直播入口（开）、`side_publish` 发布（关）、`side_notification` 通知（关）、`side_messages` 消息（关）、`side_profile` 我（关）、`side_more` 更多/关于我们（关） |
 | **X / Twitter** | `*.x.com` / `*.twitter.com` | **时间线与信息流**：`home_feed` 首页时间线（开）、`for_you_tabs` 顶部「为你推荐」栏（关）、`right_sidebar` 右侧趋势与推荐关注（开，保留搜索框）、`explore_trends` 探索入口与趋势流（开）、`promoted_grok` 推广广告与 Grok/Premium（开）、`notification_badge` 未读角标与标题计数（关）<br>**左侧导航栏（可折叠）**：`nav_communities` 社群/Lists（关）、`nav_messages` 私信与消息抽屉（关） |
 
-通用功能：
-- **全局总开关 & 单站点开关**：一键暂停/恢复，工具栏图标同步切换彩色/灰阶与 `OFF` 角标。
-- **跨平台关键词 / 正则卡片屏蔽**：Popup 顶部「词库」入口直接配置普通关键词或 `/regex/i` 规则，实时遮罩 5 平台命中卡片。
-- **`/` 快捷键聚焦搜索框**（支持 `<input>` 与新版小红书 `<textarea>`）& **首页短暂提示（2秒自动消失，默认关）**。
-- **明暗主题切换**：支持 `自动 / 浅色 / 深色`。
+独立设置页功能（点击弹窗右上角齿轮图标进入）：
+- **常规**：全局屏蔽总开关（暂停时弹窗顶部会出现轻量「恢复」提示条）、外观主题切换（`跟随系统 / 浅色 / 深色`）、`/` 快捷键聚焦搜索框、进入首页 2 秒短暂提示（默认关）。
+- **站点管理**：按站点单独暂停或启用屏蔽，支持单站点或全部恢复默认。
+- **关键词屏蔽**：跨平台关键词与 `/regex/i` 正则卡片屏蔽编辑器，实时语法校验。
+- **数据与关于**：一键导出 / 导入 JSON 配置备份，并自动在同账号设备间同步。
 
 ---
 
-## 三、下载 Release 与本地安装（Microsoft Edge）
+## 三、本地安装与测试（Microsoft Edge）
 
-### 方式 A：下载 Release 并一键部署（推荐）
-1. 前往 GitHub [Releases](https://github.com/Fisherder/feed-focus/releases) 下载最新 `feed-focus-v1.2.0.zip`（或克隆仓库后在本地执行 `./scripts/install-local.sh`）。
-2. 将压缩包解压到固定目录（例如 `~/Applications/FeedFocus`，`install-local.sh` 会自动解压到该位置并打开 Edge 扩展页面）。
-3. 打开 Microsoft Edge 访问 `edge://extensions/`，开启 **「开发人员模式」**。
-4. 将解压后的目录拖入 `edge://extensions/` 页面，或点击 **「加载解压缩的扩展」** 选择该目录即可启用（升级时覆盖解压后点击扩展刷新按钮即可）。
-
-### 方式 B：直接从源码目录加载
+### 方式 A：直接从源码目录加载（开发调试推荐）
 1. 克隆本仓库到本地。
 2. 在 Edge 中打开 `edge://extensions/` 并开启 **「开发人员模式」**。
 3. 点击 **「加载解压缩的扩展」**，选择仓库根目录（包含 `manifest.json`）。
 
-打包 Release 产物（`.zip` + `.crx` + `SHA256SUMS.txt`）：
+### 方式 B：一键部署到固定目录（macOS）
+1. 执行打包并安装到 `~/Applications/FeedFocus`（会自动打开 Edge 扩展页面）：
 ```bash
-./scripts/pack.sh
+./scripts/pack.sh && ./scripts/install-local.sh
 ```
-
-一键安装到 `~/Applications/FeedFocus` 并唤起 Edge 扩展页（macOS）：
-```bash
-./scripts/install-local.sh
-```
+2. 将 `~/Applications/FeedFocus` 拖入 `edge://extensions/` 页面即可（升级时重新运行脚本并在扩展页点击刷新按钮）。
+3. 也可从 GitHub [Releases](https://github.com/Fisherder/feed-focus/releases) 下载已发布的正式版本。
 
 ---
 
@@ -82,9 +75,13 @@ feed-focus/
 │   ├── preload.css           # document_start 声明式隐藏样式与防闪屏门控
 │   └── content.js            # 属性状态机、缓存同步、占位词/标题净化、关键词过滤与平台增强
 ├── popup/
-│   ├── popup.html            # 扩展控制面板界面（含可折叠分组与词库编辑器）
+│   ├── popup.html            # 极简扩展弹窗界面（参考 BiliFocus 布局）
 │   ├── popup.css             # 响应式浅/深色样式
-│   └── popup.js              # 5 站点切换、分组开关、词库保存与实时广播
+│   └── popup.js              # 5 站点切换、折叠分组、⋯ 快捷菜单与特色模式开关
+├── settings/
+│   ├── index.html            # 独立设置页（常规、站点管理、关键词屏蔽、导入/导出）
+│   ├── settings.css          # 双栏设置页样式（支持自动/浅色/深色主题）
+│   └── settings.js           # 设置自动保存、实时广播与配置导入导出
 ├── icons/                    # active 与 off 状态 PNG 图标（16/32/48/128）
 ├── scripts/
 │   ├── generate-icons.py     # 纯标准库 PNG 图标生成器

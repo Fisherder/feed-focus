@@ -5,48 +5,30 @@
   const Config = globalThis.FeedFocusConfig;
   if (!Config) return;
 
-  const THEME_SEQUENCE = ["auto", "light", "dark"];
-  const THEME_LABELS = {
-    auto: "自动",
-    light: "浅色",
-    dark: "深色",
+  const TAB_LABELS = {
+    bilibili: "B站",
+    youtube: "YouTube",
+    zhihu: "知乎",
+    xiaohongshu: "小红书",
+    twitter: "X",
   };
 
   let settings = Config.cloneDefaultSettings();
   let currentSiteId = Config.SITE_ORDER[0];
-  let activeView = "sites"; // "sites" | "keywords"
   const expandedGroups = new Set();
 
-  const elGlobalToggle = document.getElementById("global-toggle");
-  const elStatusBadge = document.getElementById("status-badge");
-  const elKeywordBtn = document.getElementById("keyword-btn");
-  const elKeywordCountPill = document.getElementById("keyword-count-pill");
-  const elThemeBtn = document.getElementById("theme-btn");
-  const elThemeLabel = document.getElementById("theme-label");
-  const elSitesView = document.getElementById("sites-view");
-  const elKeywordView = document.getElementById("keyword-view");
+  const elSettingsBtn = document.getElementById("settings-btn");
   const elSiteTabs = document.getElementById("site-tabs");
-  const elSiteAccentDot = document.getElementById("site-accent-dot");
-  const elSiteName = document.getElementById("site-name");
-  const elSiteDomains = document.getElementById("site-domains");
-  const elSiteSummary = document.getElementById("site-summary");
-  const elSiteToggle = document.getElementById("site-toggle");
-  const elSitePausedNote = document.getElementById("site-paused-note");
-  const elModuleList = document.getElementById("module-list");
-  const elPausedOverlay = document.getElementById("paused-overlay");
-  const elResumeGlobalBtn = document.getElementById("resume-global-btn");
+  const elPausedNotice = document.getElementById("paused-notice");
+  const elPausedNoticeText = document.getElementById("paused-notice-text");
+  const elPausedResumeBtn = document.getElementById("paused-resume-btn");
+  const elChoicesMenuBtn = document.getElementById("choices-menu-btn");
+  const elChoicesMenu = document.getElementById("choices-menu");
   const elBtnSelectAll = document.getElementById("btn-select-all");
   const elBtnSelectNone = document.getElementById("btn-select-none");
   const elBtnResetSite = document.getElementById("btn-reset-site");
-  const elPrefShowHint = document.getElementById("pref-show-hint");
-  const elPrefSlashSearch = document.getElementById("pref-slash-search");
-
-  const elKeywordEnabledToggle = document.getElementById("keyword-enabled-toggle");
-  const elKeywordTextarea = document.getElementById("keyword-textarea");
-  const elKeywordStatus = document.getElementById("keyword-status");
-  const elBtnKeywordBack = document.getElementById("btn-keyword-back");
-  const elBtnKeywordClear = document.getElementById("btn-keyword-clear");
-  const elBtnKeywordSave = document.getElementById("btn-keyword-save");
+  const elModuleList = document.getElementById("module-list");
+  const elSiteFooter = document.getElementById("site-footer");
 
   async function loadSettings() {
     const { merged } = await Config.readSettingsFromStorage();
@@ -86,32 +68,44 @@
     }
   }
 
-  function applyTheme() {
-    const theme = settings.theme || "auto";
-    document.documentElement.setAttribute("data-theme", theme);
-    elThemeLabel.textContent = THEME_LABELS[theme] || "自动";
+  function closeMenu() {
+    elChoicesMenu.hidden = true;
+    elChoicesMenuBtn.setAttribute("aria-expanded", "false");
   }
 
-  function createModuleRow(mod, modulesState) {
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", settings.theme || "auto");
+  }
+
+  function renderTabs() {
+    elSiteTabs.innerHTML = "";
+    for (const siteId of Config.SITE_ORDER) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "site-tab";
+      btn.dataset.site = siteId;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(siteId === currentSiteId));
+      if (siteId === currentSiteId) {
+        btn.classList.add("is-selected");
+      }
+      btn.textContent = TAB_LABELS[siteId] || Config.SITES[siteId].shortName;
+      btn.addEventListener("click", () => {
+        closeMenu();
+        currentSiteId = siteId;
+        render();
+      });
+      elSiteTabs.appendChild(btn);
+    }
+  }
+
+  function createChoiceRow(mod, modulesState) {
     const label = document.createElement("label");
-    label.className = "module-item";
+    label.className = "choice-row";
     label.setAttribute("role", "listitem");
-
-    const info = document.createElement("div");
-    info.className = "module-info";
-
-    const title = document.createElement("div");
-    title.className = "module-title";
-    title.textContent = mod.title;
-
-    const desc = document.createElement("div");
-    desc.className = "module-desc";
-    desc.textContent = mod.desc;
-
-    info.append(title, desc);
-
-    const switchWrap = document.createElement("span");
-    switchWrap.className = "switch";
+    if (mod.desc) {
+      label.title = mod.desc;
+    }
 
     const input = document.createElement("input");
     input.type = "checkbox";
@@ -124,45 +118,50 @@
       render();
     });
 
-    const slider = document.createElement("span");
-    slider.className = "slider";
-    switchWrap.append(input, slider);
+    const text = document.createElement("span");
+    text.className = "choice-label";
+    text.textContent = mod.title;
 
-    label.append(info, switchWrap);
+    label.append(input, text);
     return label;
   }
 
-  function renderTabs() {
-    elSiteTabs.innerHTML = "";
-    for (const siteId of Config.SITE_ORDER) {
-      const meta = Config.SITES[siteId];
-      const siteCfg = settings.sites[siteId];
+  function renderSiteFooter(meta, modules) {
+    const footerMods = meta.modules.filter((m) => m.group === "footer");
+    elSiteFooter.innerHTML = "";
+    if (footerMods.length === 0) {
+      elSiteFooter.hidden = true;
+      return;
+    }
+
+    elSiteFooter.hidden = false;
+    for (const mod of footerMods) {
+      const isOn = Boolean(modules[mod.key]);
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "site-tab";
-      btn.dataset.site = siteId;
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(siteId === currentSiteId));
-      if (siteId === currentSiteId) {
-        btn.classList.add("is-selected");
-      }
-
-      const dot = document.createElement("span");
-      dot.className = "site-tab-dot";
-      dot.style.setProperty("--site-color", meta.accentColor);
-      if (settings.globalEnabled && siteCfg?.enabled) {
-        dot.classList.add("is-on");
-      }
+      btn.className = `footer-mode-btn${isOn ? " is-on" : ""}`;
+      btn.setAttribute("role", "switch");
+      btn.setAttribute("aria-checked", String(isOn));
+      btn.dataset.moduleKey = mod.key;
+      if (mod.desc) btn.title = mod.desc;
 
       const label = document.createElement("span");
-      label.textContent = meta.shortName;
+      label.textContent = mod.title;
 
-      btn.append(dot, label);
-      btn.addEventListener("click", () => {
-        currentSiteId = siteId;
+      const sw = document.createElement("span");
+      sw.className = "pill-switch";
+      sw.setAttribute("aria-hidden", "true");
+      const thumb = document.createElement("span");
+      thumb.className = "pill-switch-thumb";
+      sw.appendChild(thumb);
+
+      btn.append(label, sw);
+      btn.addEventListener("click", async () => {
+        settings.sites[currentSiteId].modules[mod.key] = !isOn;
+        await persistAndBroadcast(settings);
         render();
       });
-      elSiteTabs.appendChild(btn);
+      elSiteFooter.appendChild(btn);
     }
   }
 
@@ -170,21 +169,25 @@
     const meta = Config.SITES[currentSiteId];
     const siteCfg = settings.sites[currentSiteId];
     const modules = siteCfg?.modules || {};
-    const totalCount = meta.modules.length;
-    const enabledCount = meta.modules.filter((m) => modules[m.key] === true).length;
 
-    elSiteAccentDot.style.background = meta.accentColor;
-    elSiteName.textContent = meta.name;
-    elSiteDomains.textContent = meta.domainsLabel;
-    elSiteSummary.textContent = `已开启 ${enabledCount} / ${totalCount} 个屏蔽模块`;
-    elSiteToggle.checked = Boolean(siteCfg?.enabled);
-    elSitePausedNote.hidden = Boolean(siteCfg?.enabled);
-    elModuleList.classList.toggle("is-site-disabled", !siteCfg?.enabled);
+    const globalPaused = !settings.globalEnabled;
+    const sitePaused = siteCfg?.enabled === false;
+    if (globalPaused) {
+      elPausedNotice.hidden = false;
+      elPausedNoticeText.textContent = "全局屏蔽已暂停";
+    } else if (sitePaused) {
+      elPausedNotice.hidden = false;
+      elPausedNoticeText.textContent = `${meta.shortName} 已暂停屏蔽`;
+    } else {
+      elPausedNotice.hidden = true;
+    }
+    elModuleList.classList.toggle("is-dimmed", globalPaused || sitePaused);
 
     elModuleList.innerHTML = "";
-    const groups = meta.groups && meta.groups.length > 0
-      ? meta.groups
-      : [{ key: "core", title: "", collapsible: false }];
+    const groups =
+      meta.groups && meta.groups.length > 0
+        ? meta.groups
+        : [{ key: "core", title: "", collapsible: false }];
 
     for (const group of groups) {
       const groupMods = meta.modules.filter((m) => (m.group || "core") === group.key);
@@ -210,20 +213,19 @@
         headerBtn.dataset.groupToggle = group.key;
         headerBtn.setAttribute("aria-expanded", String(isExpanded));
 
-        const left = document.createElement("span");
-        left.className = "group-header-left";
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = group.title;
+
+        const right = document.createElement("span");
+        right.className = "group-header-right";
+        const count = document.createElement("span");
+        count.textContent = `${enabledInGroup}/${groupMods.length}`;
         const chevron = document.createElement("span");
         chevron.className = "group-chevron";
         chevron.textContent = "▶";
-        const titleSpan = document.createElement("span");
-        titleSpan.textContent = group.title;
-        left.append(chevron, titleSpan);
+        right.append(count, chevron);
 
-        const countSpan = document.createElement("span");
-        countSpan.className = "group-count";
-        countSpan.textContent = `已隐藏 ${enabledInGroup} / ${groupMods.length}`;
-
-        headerBtn.append(left, countSpan);
+        headerBtn.append(titleSpan, right);
         headerBtn.addEventListener("click", () => {
           const willExpand = !expandedGroups.has(expandKey);
           if (willExpand) {
@@ -242,177 +244,71 @@
           }
         });
         groupEl.appendChild(headerBtn);
-
-        const quickBar = document.createElement("div");
-        quickBar.className = "group-quick-bar";
-
-        const btnGroupAll = document.createElement("button");
-        btnGroupAll.type = "button";
-        btnGroupAll.className = "mini-link-btn";
-        btnGroupAll.textContent = "本组全隐";
-        btnGroupAll.addEventListener("click", async () => {
-          for (const mod of groupMods) {
-            settings.sites[currentSiteId].modules[mod.key] = true;
-          }
-          await persistAndBroadcast(settings);
-          render();
-        });
-
-        const btnGroupNone = document.createElement("button");
-        btnGroupNone.type = "button";
-        btnGroupNone.className = "mini-link-btn";
-        btnGroupNone.textContent = "本组全显";
-        btnGroupNone.addEventListener("click", async () => {
-          for (const mod of groupMods) {
-            settings.sites[currentSiteId].modules[mod.key] = false;
-          }
-          await persistAndBroadcast(settings);
-          render();
-        });
-
-        quickBar.append(btnGroupAll, btnGroupNone);
-        groupBody.appendChild(quickBar);
       }
 
       for (const mod of groupMods) {
-        groupBody.appendChild(createModuleRow(mod, modules));
+        groupBody.appendChild(createChoiceRow(mod, modules));
       }
 
       groupEl.appendChild(groupBody);
       elModuleList.appendChild(groupEl);
     }
-  }
 
-  function validateKeywordText(rawText) {
-    const lines = rawText.split(/\r?\n/);
-    const validRules = [];
-    const errors = [];
-    lines.forEach((line, idx) => {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) return;
-      const parsed = Config.parseKeywordRuleLine(trimmed);
-      if (parsed && parsed.valid) {
-        validRules.push(parsed.raw);
-      } else if (parsed) {
-        errors.push(`第 ${idx + 1} 行正则无效：${parsed.error}`);
-      }
-    });
-    return { validRules, errors };
-  }
-
-  function updateKeywordStatusFromTextarea() {
-    const { validRules, errors } = validateKeywordText(elKeywordTextarea.value);
-    if (errors.length > 0) {
-      elKeywordStatus.textContent = errors[0];
-      elKeywordStatus.classList.add("is-error");
-      return { validRules, errors };
-    }
-    elKeywordStatus.textContent = `当前共 ${validRules.length} 条有效规则`;
-    elKeywordStatus.classList.remove("is-error");
-    return { validRules, errors };
-  }
-
-  function renderKeywordPanel() {
-    const activeCount = settings.keywordBlockEnabled ? settings.keywordRules.length : 0;
-    elKeywordCountPill.textContent = String(activeCount);
-    elKeywordCountPill.hidden = activeCount === 0;
-    elKeywordBtn.classList.toggle("is-active", activeView === "keywords");
-
-    elSitesView.hidden = activeView !== "sites";
-    elKeywordView.hidden = activeView !== "keywords";
-    elKeywordEnabledToggle.checked = Boolean(settings.keywordBlockEnabled);
-    if (activeView === "keywords" && document.activeElement !== elKeywordTextarea) {
-      elKeywordTextarea.value = settings.keywordRules.join("\n");
-      updateKeywordStatusFromTextarea();
-    }
+    renderSiteFooter(meta, modules);
   }
 
   function render() {
     applyTheme();
-
-    const active = Boolean(settings.globalEnabled);
-    elGlobalToggle.checked = active;
-    elStatusBadge.textContent = active ? "保护中" : "已暂停";
-    elStatusBadge.classList.toggle("is-paused", !active);
-    elPausedOverlay.hidden = active;
-
-    elPrefShowHint.checked = Boolean(settings.showCleanHint);
-    elPrefSlashSearch.checked = Boolean(settings.slashSearchShortcut);
-
     renderTabs();
     renderSitePanel();
-    renderKeywordPanel();
   }
 
   // Event bindings
-  elGlobalToggle.addEventListener("change", async () => {
-    settings.globalEnabled = elGlobalToggle.checked;
+  elSettingsBtn.addEventListener("click", async () => {
+    const res = await chrome.runtime
+      .sendMessage({ type: "FF_OPEN_SETTINGS", section: "general" })
+      .catch(() => null);
+    if (res?.ok) {
+      window.close();
+    } else if (chrome.runtime.openOptionsPage) {
+      chrome.runtime.openOptionsPage();
+    }
+  });
+
+  elPausedResumeBtn.addEventListener("click", async () => {
+    if (!settings.globalEnabled) {
+      settings.globalEnabled = true;
+    } else {
+      settings.sites[currentSiteId].enabled = true;
+    }
     await persistAndBroadcast(settings);
     render();
   });
 
-  elResumeGlobalBtn.addEventListener("click", async () => {
-    settings.globalEnabled = true;
-    await persistAndBroadcast(settings);
-    render();
+  elChoicesMenuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const willOpen = elChoicesMenu.hidden;
+    elChoicesMenu.hidden = !willOpen;
+    elChoicesMenuBtn.setAttribute("aria-expanded", String(willOpen));
   });
 
-  elKeywordBtn.addEventListener("click", () => {
-    activeView = activeView === "keywords" ? "sites" : "keywords";
-    renderKeywordPanel();
-  });
-
-  elBtnKeywordBack.addEventListener("click", () => {
-    activeView = "sites";
-    renderKeywordPanel();
-  });
-
-  elKeywordEnabledToggle.addEventListener("change", async () => {
-    settings.keywordBlockEnabled = elKeywordEnabledToggle.checked;
-    await persistAndBroadcast(settings);
-    renderKeywordPanel();
-  });
-
-  elKeywordTextarea.addEventListener("input", () => {
-    updateKeywordStatusFromTextarea();
-  });
-
-  elBtnKeywordClear.addEventListener("click", async () => {
-    elKeywordTextarea.value = "";
-    settings.keywordRules = [];
-    await persistAndBroadcast(settings);
-    updateKeywordStatusFromTextarea();
-    renderKeywordPanel();
-  });
-
-  elBtnKeywordSave.addEventListener("click", async () => {
-    const { validRules, errors } = updateKeywordStatusFromTextarea();
-    if (errors.length > 0) return;
-    settings.keywordRules = Config.normalizeKeywordRules(validRules);
-    await persistAndBroadcast(settings);
-    elKeywordStatus.textContent = `已保存并应用 ${settings.keywordRules.length} 条规则`;
-    elKeywordStatus.classList.remove("is-error");
-    renderKeywordPanel();
-  });
-
-  elThemeBtn.addEventListener("click", async () => {
-    const idx = THEME_SEQUENCE.indexOf(settings.theme || "auto");
-    settings.theme = THEME_SEQUENCE[(idx + 1) % THEME_SEQUENCE.length];
-    await persistAndBroadcast(settings);
-    render();
-  });
-
-  elSiteToggle.addEventListener("change", async () => {
-    settings.sites[currentSiteId].enabled = elSiteToggle.checked;
-    await persistAndBroadcast(settings);
-    render();
+  document.addEventListener("click", (e) => {
+    if (
+      !elChoicesMenu.hidden &&
+      !elChoicesMenu.contains(e.target) &&
+      !elChoicesMenuBtn.contains(e.target)
+    ) {
+      closeMenu();
+    }
   });
 
   elBtnSelectAll.addEventListener("click", async () => {
     const meta = Config.SITES[currentSiteId];
     for (const mod of meta.modules) {
+      if (mod.group === "footer") continue;
       settings.sites[currentSiteId].modules[mod.key] = true;
     }
+    closeMenu();
     await persistAndBroadcast(settings);
     render();
   });
@@ -420,26 +316,19 @@
   elBtnSelectNone.addEventListener("click", async () => {
     const meta = Config.SITES[currentSiteId];
     for (const mod of meta.modules) {
+      if (mod.group === "footer") continue;
       settings.sites[currentSiteId].modules[mod.key] = false;
     }
+    closeMenu();
     await persistAndBroadcast(settings);
     render();
   });
 
   elBtnResetSite.addEventListener("click", async () => {
     settings.sites[currentSiteId] = Config.createDefaultSiteConfig(currentSiteId);
+    closeMenu();
     await persistAndBroadcast(settings);
     render();
-  });
-
-  elPrefShowHint.addEventListener("change", async () => {
-    settings.showCleanHint = elPrefShowHint.checked;
-    await persistAndBroadcast(settings);
-  });
-
-  elPrefSlashSearch.addEventListener("change", async () => {
-    settings.slashSearchShortcut = elPrefSlashSearch.checked;
-    await persistAndBroadcast(settings);
   });
 
   chrome.storage.onChanged.addListener((changes, areaName) => {

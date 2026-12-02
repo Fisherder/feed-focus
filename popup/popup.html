@@ -3,149 +3,65 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FeedFocus 专注流</title>
+    <title>FeedFocus</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="header">
+    <div class="popup-shell">
+      <header class="popup-header">
         <div class="brand">
-          <img class="brand-icon" src="../icons/icon-32.png" alt="FeedFocus" />
-          <div class="brand-meta">
-            <div class="brand-title-row">
-              <h1 class="brand-title">FeedFocus</h1>
-              <span id="status-badge" class="status-badge is-active">保护中</span>
-            </div>
-            <p class="brand-subtitle">专注流 · 跨平台信息流净化</p>
-          </div>
+          <img class="brand-icon" src="../icons/icon-32.png" alt="" />
+          <h1 class="brand-title">FeedFocus</h1>
         </div>
-
-        <div class="header-actions">
-          <button
-            id="keyword-btn"
-            class="icon-btn"
-            type="button"
-            title="关键词 / 正则卡片屏蔽"
-            aria-label="关键词屏蔽"
-          >
-            <span>词库</span>
-            <span id="keyword-count-pill" class="count-pill" hidden>0</span>
-          </button>
-          <button
-            id="theme-btn"
-            class="icon-btn"
-            type="button"
-            title="切换主题（自动 / 浅色 / 深色）"
-            aria-label="切换主题"
-          >
-            <span id="theme-label">自动</span>
-          </button>
-          <label class="switch master-switch" title="全局总开关">
-            <input id="global-toggle" type="checkbox" aria-label="全局总开关" />
-            <span class="slider"></span>
-          </label>
-        </div>
+        <button
+          id="settings-btn"
+          class="settings-btn"
+          type="button"
+          title="打开设置"
+          aria-label="打开设置"
+        >
+          <svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
       </header>
 
-      <main class="main-area">
-        <div id="sites-view" class="sites-view">
-          <nav id="site-tabs" class="site-tabs" role="tablist" aria-label="支持站点"></nav>
+      <nav id="site-tabs" class="site-tabs" role="tablist" aria-label="支持站点"></nav>
 
-          <section class="site-card" aria-label="当前站点设置">
-            <div class="site-card-header">
-              <div class="site-title-group">
-                <div class="site-title-line">
-                  <span id="site-accent-dot" class="site-accent-dot"></span>
-                  <h2 id="site-name" class="site-name">Bilibili</h2>
-                  <span id="site-domains" class="site-domains">bilibili.com</span>
-                </div>
-                <p id="site-summary" class="site-summary">已开启 5 / 12 个屏蔽模块</p>
-              </div>
+      <div id="paused-notice" class="paused-notice" hidden>
+        <span id="paused-notice-text">当前已暂停屏蔽</span>
+        <button id="paused-resume-btn" class="paused-resume-btn" type="button">恢复</button>
+      </div>
 
-              <div class="site-switch-wrap">
-                <span class="site-switch-label">本站点</span>
-                <label class="switch" title="开启或关闭当前站点屏蔽">
-                  <input id="site-toggle" type="checkbox" aria-label="本站点开关" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="toolbar">
-              <span id="site-paused-note" class="site-paused-note" hidden>当前站点已暂停屏蔽</span>
-              <div class="toolbar-actions">
-                <button id="btn-select-all" class="chip-btn" type="button">全选</button>
-                <button id="btn-select-none" class="chip-btn" type="button">全不选</button>
-                <button id="btn-reset-site" class="chip-btn" type="button">恢复默认</button>
-              </div>
-            </div>
-
-            <div id="module-list" class="module-list" role="list"></div>
-          </section>
-        </div>
-
-        <section id="keyword-view" class="keyword-card" aria-label="关键词卡片过滤" hidden>
-          <div class="site-card-header">
-            <div class="site-title-group">
-              <div class="site-title-line">
-                <h2 class="site-name">关键词 / 正则屏蔽</h2>
-              </div>
-              <p class="site-summary">跨 5 平台实时过滤包含指定词或正则的卡片</p>
-            </div>
-            <div class="site-switch-wrap">
-              <span class="site-switch-label">启用</span>
-              <label class="switch" title="启用关键词卡片过滤">
-                <input id="keyword-enabled-toggle" type="checkbox" aria-label="启用关键词过滤" />
-                <span class="slider"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="keyword-body">
-            <p class="keyword-hint">
-              每行一条规则：直接输入关键词（不区分大小写），或使用 <code>/正则/i</code>，以 <code>#</code> 开头的行为注释。
-            </p>
-            <textarea
-              id="keyword-textarea"
-              class="keyword-textarea"
-              rows="9"
-              spellcheck="false"
-              placeholder="例如：&#10;震惊&#10;直播带货&#10;/^【广告】/i"
-            ></textarea>
-            <div id="keyword-status" class="keyword-status">当前共 0 条生效规则</div>
-          </div>
-
-          <div class="keyword-actions">
-            <button id="btn-keyword-back" class="chip-btn" type="button">返回站点</button>
-            <div class="toolbar-actions">
-              <button id="btn-keyword-clear" class="chip-btn" type="button">清空</button>
-              <button id="btn-keyword-save" class="primary-btn compact-btn" type="button">
-                保存并生效
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <div id="paused-overlay" class="paused-overlay" hidden>
-          <div class="paused-card">
-            <img class="paused-icon" src="../icons/icon-off-48.png" alt="已暂停" />
-            <p class="paused-title">全局屏蔽已暂停</p>
-            <p class="paused-desc">所有站点当前均已恢复原始显示，不会隐藏任何模块。</p>
-            <button id="resume-global-btn" class="primary-btn" type="button">立即恢复专注</button>
+      <section class="choices-card" aria-label="选择要隐藏的内容">
+        <div class="choices-menu-anchor">
+          <button
+            id="choices-menu-btn"
+            class="choices-menu-btn"
+            type="button"
+            title="更多操作"
+            aria-label="更多操作"
+            aria-haspopup="menu"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <circle cx="3" cy="8" r="1.4" />
+              <circle cx="8" cy="8" r="1.4" />
+              <circle cx="13" cy="8" r="1.4" />
+            </svg>
+          </button>
+          <div id="choices-menu" class="choices-menu" role="menu" hidden>
+            <button id="btn-select-all" class="choices-menu-item" type="button" role="menuitem">全部选择</button>
+            <button id="btn-select-none" class="choices-menu-item" type="button" role="menuitem">全部取消</button>
+            <button id="btn-reset-site" class="choices-menu-item" type="button" role="menuitem">恢复默认</button>
           </div>
         </div>
-      </main>
 
-      <footer class="footer">
-        <label class="footer-toggle">
-          <input id="pref-show-hint" type="checkbox" />
-          <span>进入首页时短暂提示（2秒）</span>
-        </label>
-        <label class="footer-toggle">
-          <input id="pref-slash-search" type="checkbox" />
-          <span>按 <kbd>/</kbd> 键聚焦搜索框</span>
-        </label>
-      </footer>
+        <div id="module-list" class="module-list" role="list"></div>
+      </section>
+
+      <div id="site-footer" class="site-footer" hidden></div>
     </div>
 
     <script src="../shared/sites-config.js"></script>

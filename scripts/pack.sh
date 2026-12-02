@@ -25,6 +25,7 @@ cp "$ROOT_DIR/README.md" "$STAGE_DIR/"
 cp -R "$ROOT_DIR/shared" "$STAGE_DIR/"
 cp -R "$ROOT_DIR/content" "$STAGE_DIR/"
 cp -R "$ROOT_DIR/popup" "$STAGE_DIR/"
+cp -R "$ROOT_DIR/settings" "$STAGE_DIR/"
 cp -R "$ROOT_DIR/icons" "$STAGE_DIR/"
 
 rm -f "$OUT_ZIP" "$OUT_CRX" "$OUT_SUMS"
