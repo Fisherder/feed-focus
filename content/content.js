@@ -31,6 +31,9 @@
 
   const TITLE_UNREAD_RE = /^(?:\(\d+\+?\)|（\d+\+?）|\[\d+\+?\])\s+/;
   const KEYWORD_BLOCKED_CLASS = "ff-keyword-blocked-card";
+  const XHS_CLEAN_SEARCH_URL = "https://www.xiaohongshu.com/browser_extension";
+  const XHS_REDIRECT_GUARD_KEY = "__ff_xhs_cs_redirect_ts__";
+  const XHS_REDIRECT_BYPASS_KEY = "__ff_xhs_cs_bypass__";
 
   let currentSiteState = null;
   let lastHref = location.href;
@@ -49,6 +52,8 @@
   let xhsSidebarObserver = null;
   let xhsSidebarObservedNode = null;
   let xhsSidebarRaf = 0;
+  let xhsCleanSearchAutoFocused = false;
+  let xhsCleanSearchFocusObserver = null;
   let ytAutoplayObserver = null;
   let ytAutoplayRaf = 0;
   let ytLogoObserver = null;
@@ -483,6 +488,76 @@
     xhsSidebarObserver.observe(target, { childList: true, subtree: true });
   }
 
+  function syncXiaohongshuCleanSearch(siteState) {
+    if (siteId !== "xiaohongshu") return;
+    const active = isModuleActive(siteState, "clean_search_home");
+    if (!active) return;
+
+    const path = (location.pathname || "/").toLowerCase();
+    const isHomePath = path === "/" || path === "/explore" || path === "/explore/";
+
+    if (isHomePath) {
+      const params = new URLSearchParams(location.search);
+      // Clicking the top-left Logo on /browser_extension links to /explore?source=xhs_extension:
+      // allow bypassing redirection so the user can visit the original home/sidebar without loops.
+      if (params.get("source") === "xhs_extension") {
+        return;
+      }
+      try {
+        if (sessionStorage.getItem(XHS_REDIRECT_BYPASS_KEY) === "1") {
+          return;
+        }
+        const lastTs = Number(sessionStorage.getItem(XHS_REDIRECT_GUARD_KEY) || "0");
+        if (lastTs > 0 && Date.now() - lastTs < 3000) {
+          // Bounced back within 3s (e.g. route unavailable or login gate): stop redirecting this session
+          sessionStorage.setItem(XHS_REDIRECT_BYPASS_KEY, "1");
+          return;
+        }
+        sessionStorage.setItem(XHS_REDIRECT_GUARD_KEY, String(Date.now()));
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+      location.replace(XHS_CLEAN_SEARCH_URL);
+      return;
+    }
+
+    if (path.startsWith("/browser_extension")) {
+      try {
+        sessionStorage.removeItem(XHS_REDIRECT_GUARD_KEY);
+      } catch {
+        // Ignore
+      }
+      const tryFocus = () => {
+        if (xhsCleanSearchAutoFocused) return true;
+        const input = document.querySelector("input.xhs-be-search-input");
+        if (input instanceof HTMLInputElement) {
+          xhsCleanSearchAutoFocused = true;
+          if (!document.activeElement || document.activeElement === document.body) {
+            input.focus({ preventScroll: true });
+          }
+          if (xhsCleanSearchFocusObserver) {
+            xhsCleanSearchFocusObserver.disconnect();
+            xhsCleanSearchFocusObserver = null;
+          }
+          return true;
+        }
+        return false;
+      };
+      if (!tryFocus() && !xhsCleanSearchFocusObserver && root) {
+        xhsCleanSearchFocusObserver = new MutationObserver(() => {
+          tryFocus();
+        });
+        xhsCleanSearchFocusObserver.observe(root, { childList: true, subtree: true });
+        setTimeout(() => {
+          if (xhsCleanSearchFocusObserver) {
+            xhsCleanSearchFocusObserver.disconnect();
+            xhsCleanSearchFocusObserver = null;
+          }
+        }, 5000);
+      }
+    }
+  }
+
   /* ---- 5. Bilibili ending overlay cancel/countdown protector (BiliFocus-inspired) ---- */
   function preserveBiliEndingCancelControls() {
     const cancelBtn = document.querySelector(".bpx-player-ending-related-item-cancel");
@@ -693,6 +768,7 @@
         if (currentSiteState) {
           syncKeywordBlocking(currentSiteState);
           syncXiaohongshuSidebar(currentSiteState);
+          syncXiaohongshuCleanSearch(currentSiteState);
           syncBiliEndingOverlay(currentSiteState);
         }
       }
@@ -719,6 +795,7 @@
     }
 
     syncRouteAttribute();
+    syncXiaohongshuCleanSearch(siteState);
     syncSearchPlaceholders(siteState);
     syncTitleNotifications(siteState);
     syncKeywordBlocking(siteState);
@@ -735,6 +812,7 @@
     }
     syncRouteAttribute();
     if (currentSiteState) {
+      syncXiaohongshuCleanSearch(currentSiteState);
       syncSearchPlaceholders(currentSiteState);
       syncKeywordBlocking(currentSiteState);
       syncXiaohongshuSidebar(currentSiteState);
@@ -868,6 +946,7 @@
           syncTitleNotifications(currentSiteState);
           syncKeywordBlocking(currentSiteState);
           syncXiaohongshuSidebar(currentSiteState);
+          syncXiaohongshuCleanSearch(currentSiteState);
           syncBiliEndingOverlay(currentSiteState);
           syncYouTubeAutoplay(currentSiteState);
           syncYouTubeHomeRedirect(currentSiteState);

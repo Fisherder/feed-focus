@@ -34,7 +34,7 @@
 | **Bilibili** | `*.bilibili.com` | **内容与推荐**：`home_feed` 首页推荐与分区（开）、`video_recom` 播放页推荐与片尾连播（开，自动保留「取消连播」按钮）、`comments` 评论区（关）、`search_recom` 热搜与占位词（开）、`nav_distractions` 左侧娱乐入口/首页下拉/动态红点（开）、`ads_promo` 广告横幅与网格占位屏蔽（开）<br>**顶栏右侧导航入口（可折叠）**：`nav_membership` 大会员（开）、`nav_messages` 消息（关）、`nav_dongtai` 动态（关）、`nav_favourites` 收藏（关）、`nav_history` 历史（关）、`nav_tougao` 创作中心与投稿（关） |
 | **YouTube** | `*.youtube.com` | **信息流与播放**：`home_feed` 首页推荐流（开，兼容新旧桌面/移动端）、`video_sidebar` 右侧推荐栏（开）、`shorts` Shorts 全站屏蔽（开）、`endscreen_cards` 片尾推荐墙与卡片（开）、`comments` 评论区与直播聊天（关）、`explore_trending` 探索/流行与搜索货架（开）<br>**进阶专注与导航（可折叠）**：`disable_autoplay` 自动关闭连续播放（开）、`mix_promos` 合辑 Mix/周边/弹窗推广（开）、`notifications` 通知图标与标题未读数（关）、`redirect_home` 首页自动跳转订阅页（关） |
 | **知乎** | `*.zhihu.com` | **信息流与干扰**：`home_feed` 首页推荐流（开）、`hot_list` 热榜入口/榜单/搜索页热榜（开）、`right_sidebar` 右侧边栏并居中主栏（开）、`search_discover` 搜索发现与热词占位（开）、`related_recommends` 底部相关推荐（开）、`ads_video` 信息流广告与视频专区（开）<br>**顶栏导航与通知（可折叠）**：`nav_zhida` 知乎直答（关）、`nav_vip_explore` 知学堂/会员/发现（关）、`notification_badge` 通知红点与标题未读数（关） |
-| **小红书** | `*.xiaohongshu.com` | **信息流与搜索净化**：`home_feed` 首页发现瀑布流（开）、`live_feed` 直播广场 `/livelist` 与直播卡片（开）、`search_suggest` 猜你想搜/热搜榜/AI 搜索 `<textarea>` 引导词与空下拉面板（开，保留搜索历史）、`comments` 笔记评论区（关）、`notification_badge` 未读红点与标题计数（开）、`promos_floating` App 下载横幅/悬浮杂项/备案栏（开）<br>**左侧边栏入口（可折叠，按需逐项屏蔽）**：`side_diandian` 点点 AI + 问点点按钮（开）、`side_red` RED 视频入口与 `/red_video` 流（开）、`side_live` 直播入口（开）、`side_publish` 发布（关）、`side_notification` 通知（关）、`side_messages` 消息（关）、`side_profile` 我（关）、`side_more` 更多/关于我们（关） |
+| **小红书** | `*.xiaohongshu.com` | **信息流与搜索净化**：`clean_search_home` 清爽搜索首页（开，打开首页自动跳转官方 `/browser_extension` 极简搜索页并隐藏「大家都在搜」，点左上角 Logo 可回原首页）、`home_feed` 原首页发现瀑布流（开）、`live_feed` 直播广场 `/livelist` 与直播卡片（开）、`search_suggest` 猜你想搜/热搜榜/AI 搜索 `<textarea>` 引导词与空下拉面板（开，保留搜索历史）、`comments` 笔记评论区（关）、`notification_badge` 未读红点与标题计数（开）、`promos_floating` App 下载横幅/悬浮杂项/备案栏（开）<br>**左侧边栏入口（可折叠，按需逐项屏蔽）**：`side_diandian` 点点 AI + 问点点按钮（开）、`side_red` RED 视频入口与 `/red_video` 流（开）、`side_live` 直播入口（开）、`side_publish` 发布（关）、`side_notification` 通知（关）、`side_messages` 消息（关）、`side_profile` 我（关）、`side_more` 更多/关于我们（关） |
 | **X / Twitter** | `*.x.com` / `*.twitter.com` | **时间线与信息流**：`home_feed` 首页时间线（开）、`for_you_tabs` 顶部「为你推荐」栏（关）、`right_sidebar` 右侧趋势与推荐关注（开，保留搜索框）、`explore_trends` 探索入口与趋势流（开）、`promoted_grok` 推广广告与 Grok/Premium（开）、`notification_badge` 未读角标与标题计数（关）<br>**左侧导航栏（可折叠）**：`nav_communities` 社群/Lists（关）、`nav_messages` 私信与消息抽屉（关） |
 
 通用功能：
@@ -48,7 +48,7 @@
 ## 三、下载 Release 与本地安装（Microsoft Edge）
 
 ### 方式 A：下载 Release 并一键部署（推荐）
-1. 前往 GitHub [Releases](https://github.com/Fisherder/feed-focus/releases) 下载最新 `feed-focus-v1.1.1.zip`（或克隆仓库后在本地执行 `./scripts/install-local.sh`）。
+1. 前往 GitHub [Releases](https://github.com/Fisherder/feed-focus/releases) 下载最新 `feed-focus-v1.2.0.zip`（或克隆仓库后在本地执行 `./scripts/install-local.sh`）。
 2. 将压缩包解压到固定目录（例如 `~/Applications/FeedFocus`，`install-local.sh` 会自动解压到该位置并打开 Edge 扩展页面）。
 3. 打开 Microsoft Edge 访问 `edge://extensions/`，开启 **「开发人员模式」**。
 4. 将解压后的目录拖入 `edge://extensions/` 页面，或点击 **「加载解压缩的扩展」** 选择该目录即可启用（升级时覆盖解压后点击扩展刷新按钮即可）。

@@ -690,8 +690,29 @@ html[data-ff-site="zhihu"][data-ff-active="true"][data-ff-hide-notification_badg
 }
 
 /* ============================================================================
- * Platform 4: 小红书 (xiaohongshu.com — supports both classic & AI-mode UI)
+ * Platform 4: 小红书 (xiaohongshu.com — supports classic, AI-mode & clean search)
  * ============================================================================ */
+
+/* Official Clean Search Home (/browser_extension): hide "大家都在搜" ranking & carousel prompts */
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-page="clean_search"][data-ff-hide-clean_search_home="true"]
+  .xhs-be-hot-ranking,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-page="clean_search"][data-ff-hide-clean_search_home="true"]
+  .xhs-be-home-v2-ranking,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-page="clean_search"][data-ff-hide-clean_search_home="true"]
+  .xhs-be-search-carousel,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-page="clean_search"][data-ff-hide-search_suggest="true"]
+  .xhs-be-hot-ranking,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-page="clean_search"][data-ff-hide-search_suggest="true"]
+  .xhs-be-home-v2-ranking,
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-page="clean_search"][data-ff-hide-search_suggest="true"]
+  .xhs-be-search-carousel {
+  display: none !important;
+}
+
+html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-page="clean_search"][data-ff-hide-clean_search_home="true"]
+  .xhs-be-home-v2-main {
+  padding-top: 26vh !important;
+}
 
 /* Scoped strictly to home/explore so /search_result and /user remain visible */
 html[data-ff-site="xiaohongshu"][data-ff-active="true"][data-ff-hide-home_feed="true"][data-ff-page="home"]

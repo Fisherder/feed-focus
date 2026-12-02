@@ -138,7 +138,23 @@ const MOCK_PAGES = {
   </div>
 </body></html>`,
 
-  "https://www.xiaohongshu.com/explore": `<!doctype html>
+  "https://www.xiaohongshu.com/browser_extension": `<!doctype html>
+<html lang="zh-CN"><head><title>小红书</title></head>
+<body>
+  <div class="xhs-be-home-v2">
+    <a class="xhs-be-home-v2-logo-link" href="/explore?source=xhs_extension">小红书</a>
+    <div class="xhs-be-home-v2-main">
+      <h1 class="xhs-be-home-v2-title">今天想搜点什么？</h1>
+      <div class="xhs-be-search">
+        <input class="xhs-be-search-input" type="text" />
+        <div class="xhs-be-search-carousel"><span>在「小红书」中搜索你的问题</span></div>
+      </div>
+      <div class="xhs-be-hot-ranking xhs-be-home-v2-ranking">大家都在搜热榜</div>
+    </div>
+  </div>
+</body></html>`,
+
+  "https://www.xiaohongshu.com/explore?source=xhs_extension": `<!doctype html>
 <html lang="zh-CN"><head><title>(5) 小红书</title></head>
 <body>
   <div class="side-bar">
@@ -176,6 +192,9 @@ const MOCK_PAGES = {
   <div class="feeds-container">发现页瀑布流</div>
   <div class="download-app-banner">下载 App</div>
 </body></html>`,
+
+  "https://www.xiaohongshu.com/explore": `<!doctype html>
+<html lang="zh-CN"><head><title>小红书首页</title></head><body><div class="feeds-container">首页</div></body></html>`,
 
   "https://www.xiaohongshu.com/livelist": `<!doctype html>
 <html lang="zh-CN"><head><title>小红书直播</title></head>
@@ -345,7 +364,7 @@ async function runMockSuite() {
       await new Promise((r) => setTimeout(r, 100));
     }
     assert.ok(initialSettings, "background.js should initialize ff_settings in chrome.storage.local");
-    assert.equal(initialSettings.version, 3);
+    assert.equal(initialSettings.version, 4);
     assert.equal(initialSettings.globalEnabled, true);
     assert.equal(initialSettings.showCleanHint, false);
     assert.equal(initialSettings.keywordBlockEnabled, true);
@@ -378,9 +397,10 @@ async function runMockSuite() {
         },
       })
     );
-    assert.equal(migratedV1.version, 3);
-    assert.equal(migratedV1.showCleanHint, false, "v1 -> v3 migration must disable showCleanHint");
+    assert.equal(migratedV1.version, 4);
+    assert.equal(migratedV1.showCleanHint, false, "v1 -> v4 migration must disable showCleanHint");
     assert.equal(migratedV1.sites.bilibili.modules.comments, true);
+    assert.equal(migratedV1.sites.xiaohongshu.modules.clean_search_home, true);
     assert.equal(migratedV1.sites.xiaohongshu.modules.home_feed, false);
     assert.equal(migratedV1.sites.xiaohongshu.modules.live_feed, true);
     assert.equal(migratedV1.sites.xiaohongshu.modules.side_diandian, true);
@@ -393,7 +413,7 @@ async function runMockSuite() {
       bilibili: 12,
       youtube: 10,
       zhihu: 9,
-      xiaohongshu: 14,
+      xiaohongshu: 15,
       twitter: 8,
     };
 
@@ -532,10 +552,27 @@ async function runMockSuite() {
     assert.notEqual(await getDisplay(zhihuQuestion, ".QuestionAnswer-content"), "none");
     console.log("PASS: Zhihu home feed, sidebar & question route safety");
 
-    // 6. Xiaohongshu: AI textarea placeholder, guess-you-want, live page, granular sidebar toggles
+    // 6. Xiaohongshu: Clean Search redirect (/explore -> /browser_extension), bypass (?source=xhs_extension),
+    //    AI textarea placeholder, guess-you-want, live page, granular sidebar toggles
+    const xhsRedirected = await context.newPage();
+    await xhsRedirected.goto("https://www.xiaohongshu.com/explore", { waitUntil: "domcontentloaded" });
+    await xhsRedirected.waitForURL("**/browser_extension**", { timeout: 8000 });
+    await xhsRedirected.waitForSelector('html[data-ff-active="true"][data-ff-page="clean_search"]');
+    assert.equal(await getDisplay(xhsRedirected, ".xhs-be-hot-ranking"), "none");
+    assert.equal(await getDisplay(xhsRedirected, ".xhs-be-search-carousel"), "none");
+    assert.notEqual(await getDisplay(xhsRedirected, "input.xhs-be-search-input"), "none");
+    await xhsRedirected.waitForFunction(
+      () => document.activeElement?.classList.contains("xhs-be-search-input")
+    );
+    await xhsRedirected.close();
+
+    // Bypass via ?source=xhs_extension (top-left Logo link) should stay on /explore with full protections
     const xhsHome = await context.newPage();
-    await xhsHome.goto("https://www.xiaohongshu.com/explore", { waitUntil: "domcontentloaded" });
+    await xhsHome.goto("https://www.xiaohongshu.com/explore?source=xhs_extension", {
+      waitUntil: "domcontentloaded",
+    });
     await xhsHome.waitForSelector('html[data-ff-active="true"]');
+    assert.ok(xhsHome.url().includes("/explore?source=xhs_extension"));
 
     // Home feed & promos hidden
     assert.equal(await getDisplay(xhsHome, ".feeds-container"), "none");
@@ -731,6 +768,46 @@ async function runLiveSmoke() {
       }
     }
     await xhsLive.close();
+
+    // 2b. Live Xiaohongshu /browser_extension (clean search home page)
+    const xhsClean = await context.newPage();
+    xhsClean.on("pageerror", (e) => smokeErrors.push(`live-xhs-clean: ${e.message}`));
+    await xhsClean.goto("https://www.xiaohongshu.com/browser_extension", {
+      waitUntil: "domcontentloaded",
+      timeout: 20000,
+    });
+    await xhsClean.waitForSelector('html[data-ff-active="true"]', {
+      state: "attached",
+      timeout: 10000,
+    });
+    await xhsClean.waitForTimeout(2000);
+    const xhsCleanInfo = await xhsClean.evaluate(() => {
+      const ranking = document.querySelector(".xhs-be-hot-ranking");
+      const carousel = document.querySelector(".xhs-be-search-carousel");
+      const input = document.querySelector("input.xhs-be-search-input");
+      return {
+        url: location.href,
+        site: document.documentElement.dataset.ffSite,
+        page: document.documentElement.dataset.ffPage,
+        active: document.documentElement.getAttribute("data-ff-active"),
+        rankingDisplay: ranking ? getComputedStyle(ranking).display : null,
+        carouselDisplay: carousel ? getComputedStyle(carousel).display : null,
+        inputVisible: input ? getComputedStyle(input).display !== "none" : false,
+        inputFocused: Boolean(input && document.activeElement === input),
+      };
+    });
+    console.log("LIVE SMOKE Xiaohongshu /browser_extension:", JSON.stringify(xhsCleanInfo));
+    assert.equal(xhsCleanInfo.site, "xiaohongshu");
+    assert.equal(xhsCleanInfo.page, "clean_search");
+    assert.equal(xhsCleanInfo.active, "true");
+    if (xhsCleanInfo.rankingDisplay !== null) {
+      assert.equal(xhsCleanInfo.rankingDisplay, "none");
+    }
+    if (xhsCleanInfo.carouselDisplay !== null) {
+      assert.equal(xhsCleanInfo.carouselDisplay, "none");
+    }
+    assert.equal(xhsCleanInfo.inputVisible, true);
+    await xhsClean.close().catch(() => {});
 
     // 3. Live YouTube homepage
     const yt = await context.newPage();

@@ -2,8 +2,8 @@
   "use strict";
 
   const STORAGE_KEY = "ff_settings";
-  const CACHE_KEY = "__ff_site_cache_v2__";
-  const SCHEMA_VERSION = 3;
+  const CACHE_KEY = "__ff_site_cache_v3__";
+  const SCHEMA_VERSION = 4;
 
   const SITE_ORDER = ["bilibili", "youtube", "zhihu", "xiaohongshu", "twitter"];
 
@@ -303,6 +303,7 @@
       domainsLabel: "xiaohongshu.com",
       accentColor: "#FF2442",
       searchSelectors: [
+        "input.xhs-be-search-input",
         "textarea#search-input",
         "textarea[name='aiSearchTextarea']",
         ".wendian-wrapper textarea",
@@ -320,6 +321,13 @@
         { key: "sidebar", title: "左侧边栏入口（按需屏蔽）", collapsible: true },
       ],
       modules: [
+        {
+          key: "clean_search_home",
+          group: "core",
+          title: "清爽搜索首页（官方极简搜索页）",
+          desc: "打开小红书首页自动跳转官方极简搜索页并隐藏热搜榜（点左上角 Logo 可回原首页）",
+          defaultEnabled: true,
+        },
         {
           key: "home_feed",
           group: "core",
@@ -813,6 +821,7 @@
         return "other";
       }
       case "xiaohongshu": {
+        if (path.startsWith("/browser_extension")) return "clean_search";
         if (path.startsWith("/search_result")) return "search";
         if (path.startsWith("/livelist") || path.startsWith("/live")) return "live";
         if (path.startsWith("/red_video")) return "red_video";

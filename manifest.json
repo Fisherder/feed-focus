@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FeedFocus 专注流",
   "short_name": "FeedFocus",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "按需屏蔽 Bilibili、YouTube、知乎、小红书、X 的首页信息流、直播、侧边栏入口、热搜与关键词卡片，支持精细分组开关与跨设备同步。",
   "permissions": [
     "storage",
