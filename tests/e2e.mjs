@@ -348,7 +348,6 @@ async function runMockSuite() {
     assert.equal(initialSettings.version, 3);
     assert.equal(initialSettings.globalEnabled, true);
     assert.equal(initialSettings.showCleanHint, false);
-    assert.equal(initialSettings.cleanSearchHome, false);
     assert.equal(initialSettings.keywordBlockEnabled, true);
     assert.deepEqual(initialSettings.keywordRules, []);
     assert.deepEqual(Object.keys(initialSettings.sites).sort(), [

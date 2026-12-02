@@ -61,7 +61,6 @@
       globalEnabled: Boolean(settings.globalEnabled),
       showCleanHint: Boolean(settings.showCleanHint),
       slashSearchShortcut: Boolean(settings.slashSearchShortcut),
-      cleanSearchHome: Boolean(settings.cleanSearchHome),
       keywordBlockEnabled: Boolean(settings.keywordBlockEnabled),
       keywordRules: Array.isArray(settings.keywordRules) ? settings.keywordRules : [],
       site: settings.sites?.[siteId] || Config.createDefaultSiteConfig(siteId),
@@ -709,7 +708,6 @@
 
     root.setAttribute("data-ff-active", String(isActive));
     root.setAttribute("data-ff-hint", String(Boolean(siteState.showCleanHint)));
-    root.setAttribute("data-ff-clean-search", String(Boolean(siteState.cleanSearchHome)));
 
     for (const mod of siteMeta.modules) {
       const attr = `data-ff-hide-${mod.key}`;

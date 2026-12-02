@@ -599,7 +599,6 @@
       globalEnabled: true,
       showCleanHint: false,
       slashSearchShortcut: true,
-      cleanSearchHome: false,
       keywordBlockEnabled: true,
       keywordRules: [],
       theme: "auto",
@@ -632,10 +631,6 @@
         typeof stored.slashSearchShortcut === "boolean"
           ? stored.slashSearchShortcut
           : defaults.slashSearchShortcut,
-      cleanSearchHome:
-        typeof stored.cleanSearchHome === "boolean"
-          ? stored.cleanSearchHome
-          : defaults.cleanSearchHome,
       keywordBlockEnabled:
         typeof stored.keywordBlockEnabled === "boolean"
           ? stored.keywordBlockEnabled

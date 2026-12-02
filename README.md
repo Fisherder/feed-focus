@@ -40,7 +40,6 @@
 通用功能：
 - **全局总开关 & 单站点开关**：一键暂停/恢复，工具栏图标同步切换彩色/灰阶与 `OFF` 角标。
 - **跨平台关键词 / 正则卡片屏蔽**：Popup 顶部「词库」入口直接配置普通关键词或 `/regex/i` 规则，实时遮罩 5 平台命中卡片。
-- **首页清爽搜索模式**：可选在首页隐藏信息流的同时将搜索框居中放大。
 - **`/` 快捷键聚焦搜索框**（支持 `<input>` 与新版小红书 `<textarea>`）& **首页短暂提示（2秒自动消失，默认关）**。
 - **明暗主题切换**：支持 `自动 / 浅色 / 深色`。
 
@@ -49,7 +48,7 @@
 ## 三、下载 Release 与本地安装（Microsoft Edge）
 
 ### 方式 A：下载 Release 并一键部署（推荐）
-1. 前往 GitHub [Releases](https://github.com/Fisherder/feed-focus/releases) 下载最新 `feed-focus-v1.1.0.zip`（或克隆仓库后在本地执行 `./scripts/install-local.sh`）。
+1. 前往 GitHub [Releases](https://github.com/Fisherder/feed-focus/releases) 下载最新 `feed-focus-v1.1.1.zip`（或克隆仓库后在本地执行 `./scripts/install-local.sh`）。
 2. 将压缩包解压到固定目录（例如 `~/Applications/FeedFocus`，`install-local.sh` 会自动解压到该位置并打开 Edge 扩展页面）。
 3. 打开 Microsoft Edge 访问 `edge://extensions/`，开启 **「开发人员模式」**。
 4. 将解压后的目录拖入 `edge://extensions/` 页面，或点击 **「加载解压缩的扩展」** 选择该目录即可启用（升级时覆盖解压后点击扩展刷新按钮即可）。
@@ -80,7 +79,7 @@ feed-focus/
 ├── shared/
 │   └── sites-config.js       # 5 大站点元数据、分组配置、关键词规则解析与 SPA 路由分类器
 ├── content/
-│   ├── preload.css           # document_start 声明式隐藏样式、防闪屏门控与清爽搜索样式
+│   ├── preload.css           # document_start 声明式隐藏样式与防闪屏门控
 │   └── content.js            # 属性状态机、缓存同步、占位词/标题净化、关键词过滤与平台增强
 ├── popup/
 │   ├── popup.html            # 扩展控制面板界面（含可折叠分组与词库编辑器）

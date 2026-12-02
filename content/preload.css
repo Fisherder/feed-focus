@@ -129,59 +129,6 @@ html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][
   pointer-events: none !important;
 }
 
-/* 4. Optional Clean Search Home Mode (BiliFocus-inspired centered search experience) */
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
-  .bili-header.large-header,
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
-  .bili-header.bili-header--large {
-  min-height: 100vh !important;
-  background: transparent !important;
-}
-
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
-  .bili-header.large-header > :not(.bili-header__bar),
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
-  .bili-header.bili-header--large > :not(.bili-header__bar) {
-  display: none !important;
-}
-
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="bilibili"]
-  .bili-header__bar > .center-search-container > .center-search__bar {
-  position: fixed !important;
-  left: 50% !important;
-  top: 36vh !important;
-  transform: translateX(-50%) scale(1.18) !important;
-  transform-origin: top center !important;
-  width: min(520px, 82vw) !important;
-  z-index: 10002 !important;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1) !important;
-  border-radius: 10px !important;
-}
-
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="xiaohongshu"]
-  .header-container .input-box,
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="xiaohongshu"]
-  .header-container .wendian-wrapper {
-  position: fixed !important;
-  left: 50% !important;
-  top: 36vh !important;
-  transform: translateX(-50%) scale(1.08) !important;
-  transform-origin: top center !important;
-  width: min(560px, calc(100vw - 280px)) !important;
-  z-index: 10002 !important;
-}
-
-html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][data-ff-clean-search="true"][data-ff-site="youtube"]
-  ytd-masthead #center {
-  position: fixed !important;
-  left: 50% !important;
-  top: 36vh !important;
-  transform: translateX(-50%) scale(1.14) !important;
-  transform-origin: top center !important;
-  width: min(560px, 82vw) !important;
-  z-index: 10002 !important;
-}
-
 /* ============================================================================
  * Platform 1: Bilibili (bilibili.com)
  * ============================================================================ */

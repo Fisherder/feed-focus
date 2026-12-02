@@ -38,7 +38,6 @@
   const elBtnSelectAll = document.getElementById("btn-select-all");
   const elBtnSelectNone = document.getElementById("btn-select-none");
   const elBtnResetSite = document.getElementById("btn-reset-site");
-  const elPrefCleanSearch = document.getElementById("pref-clean-search");
   const elPrefShowHint = document.getElementById("pref-show-hint");
   const elPrefSlashSearch = document.getElementById("pref-slash-search");
 
@@ -337,7 +336,6 @@
     elStatusBadge.classList.toggle("is-paused", !active);
     elPausedOverlay.hidden = active;
 
-    elPrefCleanSearch.checked = Boolean(settings.cleanSearchHome);
     elPrefShowHint.checked = Boolean(settings.showCleanHint);
     elPrefSlashSearch.checked = Boolean(settings.slashSearchShortcut);
 
@@ -432,11 +430,6 @@
     settings.sites[currentSiteId] = Config.createDefaultSiteConfig(currentSiteId);
     await persistAndBroadcast(settings);
     render();
-  });
-
-  elPrefCleanSearch.addEventListener("change", async () => {
-    settings.cleanSearchHome = elPrefCleanSearch.checked;
-    await persistAndBroadcast(settings);
   });
 
   elPrefShowHint.addEventListener("change", async () => {
