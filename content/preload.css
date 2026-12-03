@@ -116,123 +116,6 @@ html[data-ff-active="true"][data-ff-page="home"][data-ff-hide-home_feed="true"][
   border: 1px solid rgba(100, 116, 139, 0.25) !important;
 }
 
-/* 3. Deep multi-dimensional card & trending blocker (Overlay mode + Hide mode + Peek mode) */
-html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-keyword-blocked-card {
-  position: relative !important;
-  visibility: visible !important;
-  pointer-events: none !important;
-  background: rgba(148, 163, 184, 0.12) !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
-  overflow: hidden !important;
-  isolation: isolate !important;
-}
-
-@media (prefers-color-scheme: dark) {
-  html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-keyword-blocked-card {
-    background: rgba(39, 39, 42, 0.55) !important;
-  }
-}
-
-html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-keyword-blocked-card > * {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-keyword-blocked-card::after {
-  content: attr(data-ff-kw-label) !important;
-  position: absolute !important;
-  inset: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 12px !important;
-  box-sizing: border-box !important;
-  color: rgba(100, 116, 139, 0.85) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif !important;
-  font-size: 12px !important;
-  line-height: 1.45 !important;
-  font-weight: 600 !important;
-  text-align: center !important;
-  white-space: pre-line !important;
-  word-break: break-word !important;
-  visibility: visible !important;
-  pointer-events: none !important;
-}
-
-@media (prefers-color-scheme: dark) {
-  html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-keyword-blocked-card::after {
-    color: rgba(161, 161, 170, 0.88) !important;
-  }
-}
-
-/* Hide mode: collapse normal-flow cards, but preserve geometry on Xiaohongshu absolute masonry to prevent waterfall reflow jumps */
-html[data-ff-block-mode="hide"]:not([data-ff-peek-blocked="true"]) .ff-card-hidden-wrapper:not([data-ff-masonry-card="true"]),
-html[data-ff-block-mode="hide"]:not([data-ff-peek-blocked="true"]) .ff-keyword-blocked-card:not([data-ff-has-outer-wrapper="true"]):not([data-ff-masonry-card="true"]) {
-  display: none !important;
-}
-
-html[data-ff-block-mode="hide"]:not([data-ff-peek-blocked="true"]) [data-ff-masonry-card="true"].ff-keyword-blocked-card {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-/* Temporary Peek mode (tjxwork v1.5.0 inspired: inspect blocked cards on demand without losing rules) */
-html[data-ff-peek-blocked="true"] .ff-keyword-blocked-card {
-  position: relative !important;
-  outline: 1.5px dashed rgba(59, 130, 246, 0.65) !important;
-  outline-offset: -2px !important;
-  border-radius: 8px !important;
-}
-
-html[data-ff-peek-blocked="true"] .ff-keyword-blocked-card::after {
-  content: attr(data-ff-kw-label) !important;
-  position: absolute !important;
-  top: 6px !important;
-  right: 6px !important;
-  z-index: 30 !important;
-  max-width: calc(100% - 12px) !important;
-  padding: 2px 7px !important;
-  border-radius: 999px !important;
-  background: rgba(15, 23, 42, 0.82) !important;
-  color: #f8fafc !important;
-  font-size: 11px !important;
-  line-height: 1.4 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  pointer-events: none !important;
-}
-
-/* Individual trending item filtering */
-html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-trending-blocked-item {
-  position: relative !important;
-  pointer-events: none !important;
-  border-radius: 6px !important;
-  overflow: hidden !important;
-}
-
-html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-trending-blocked-item > * {
-  visibility: hidden !important;
-}
-
-html:not([data-ff-block-mode="hide"]):not([data-ff-peek-blocked="true"]) .ff-trending-blocked-item::after {
-  content: attr(data-ff-kw-label) !important;
-  position: absolute !important;
-  inset: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  padding: 0 8px !important;
-  background: rgba(148, 163, 184, 0.14) !important;
-  color: rgba(100, 116, 139, 0.85) !important;
-  font-size: 12px !important;
-  visibility: visible !important;
-}
-
-html[data-ff-block-mode="hide"]:not([data-ff-peek-blocked="true"]) .ff-trending-blocked-item {
-  display: none !important;
-}
-
 /* ============================================================================
  * Platform 1: Bilibili (bilibili.com)
  * ============================================================================ */
@@ -441,20 +324,20 @@ html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="tru
   display: none !important;
 }
 
-/* Non-video cards on Bilibili home & search (courses/cheese, cm ads, embedded live cards, floor-single-card) */
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-bili-nonvideo="true"][data-ff-page="home"]
+/* Non-video promo/ad cards on Bilibili home & search (courses/cheese, cm ads, embedded live cards, floor-single-card) */
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"][data-ff-page="home"]
   div.floor-single-card,
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-bili-nonvideo="true"][data-ff-page="home"]
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"][data-ff-page="home"]
   div.feed-card:has(a[href*="//cm.bilibili.com/"]),
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-bili-nonvideo="true"][data-ff-page="home"]
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"][data-ff-page="home"]
   div.bili-feed-card:has(a[href*="//cm.bilibili.com/"]),
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-bili-nonvideo="true"][data-ff-page="home"]
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"][data-ff-page="home"]
   div.bili-feed-card:has(a[href*="//live.bilibili.com/"]),
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-bili-nonvideo="true"][data-ff-page="search"]
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"][data-ff-page="search"]
   :is(.col_3, .video-list-item, .bili-video-card):has(a[href*="bilibili.com/cheese/"]),
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-bili-nonvideo="true"][data-ff-page="search"]
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"][data-ff-page="search"]
   :is(.col_3, .video-list-item, .bili-video-card):has(a[href*="//cm.bilibili.com/"]),
-html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-bili-nonvideo="true"][data-ff-page="search"]
+html[data-ff-site="bilibili"][data-ff-active="true"][data-ff-hide-ads_promo="true"][data-ff-page="search"]
   :is(.col_3, .video-list-item, .bili-video-card):has(a[href*="//live.bilibili.com/"]) {
   display: none !important;
 }
