@@ -48,34 +48,6 @@
 
 ## 核心架构与工程亮点
 
-```mermaid
-flowchart LR
-    subgraph Network["1. 网络层零跳屏拦截 (background.js)"]
-        DNR["declarativeNetRequest 动态规则<br/>0ms 拦截 main_frame 重定向<br/>(小红书清爽搜索 / YouTube 订阅页)"]
-    end
-
-    subgraph Prepaint["2. document_start 零闪屏门控 (content/)"]
-        SNAP["同步读取 localStorage 快照 (<1ms)<br/>挂载 <html data-ff-active data-ff-hide-*>"]
-        CSS["preload.css 纯声明式规则<br/>站点原生亮/暗底色防闪白"]
-    end
-
-    subgraph Runtime["3. SPA 路由隔离与轻量监听"]
-        ROUTE["SPA 路由分类器<br/>data-ff-page=home|watch|search|live..."]
-        OBS["作用域隔离 MutationObserver<br/>rAF 节流 + BFCache pageshow 恢复"]
-    end
-
-    subgraph Sync["4. 双层持久化与跨端同步"]
-        UI["极简 Popup + 独立 Settings 页"]
-        STORE["chrome.storage.sync + local<br/>自动迁移 + 全标签页实时广播"]
-    end
-
-    DNR --> SNAP --> CSS --> ROUTE --> OBS
-    UI <--> STORE <--> DNR
-    STORE --> SNAP
-```
-
-### 关键工程设计
-
 1. **网络层 0ms 零跳屏重定向（`declarativeNetRequest`）**
    - 小红书「清爽搜索模式」与 YouTube「首页跳订阅」直接由 Chromium 网络层动态规则拦截 `main_frame` 请求，在不下载、不渲染中间页的前提下直达目标页；站内 SPA 路由切换则由 `window.navigation` 同步接管，彻底消除闪屏与页面跳变。
 2. **`<1ms` 同步快照 + 站点原生色防闪屏门控 + BFCache 恢复**
